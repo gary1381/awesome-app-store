@@ -23,6 +23,323 @@
   },
   "apps": [
     {
+      "id": "keepassxreboot/keepassxc",
+      "name": "KeePassXC",
+      "name_zh": "KeePassXC",
+      "summary": "Secure and Full-featured Password Manager",
+      "summary_zh": "安全、功能齐全的本地密码管理器",
+      "summary_zh_source": "draft",
+      "note_zh": "把所有密码加密保存在本地文件里，不依赖云端。",
+      "note_en": "Keeps all your passwords in an encrypted local file, with no cloud needed.",
+      "note_source": "draft",
+      "tasks": [
+        "passwords"
+      ],
+      "kind": "gui",
+      "icon": "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/icons/128x128/org.keepassxc.KeePassXC.desktop.png",
+      "screenshots": [
+        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-1_1248x949@1.png",
+        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-2_1248x888@1.png",
+        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-3_1248x890@1.png",
+        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-4_1248x949@1.png"
+      ],
+      "homepage": "https://keepassxc.org",
+      "github": "keepassxreboot/keepassxc",
+      "license": "GPL-3.0-or-later",
+      "usage": "very-high",
+      "signals": {
+        "flathubInstalls": 29043,
+        "brewInstalls30d": 4105,
+        "githubDownloads": 1042793,
+        "repologyRepos": 122,
+        "stars": 30063,
+        "lastRelease": "2026-10-21T21:57:23Z",
+        "archived": false
+      },
+      "score": 0.967,
+      "scoreParts": {
+        "usage": 0.989,
+        "maturity": 1,
+        "maintenance": 1,
+        "friendly": 0.8,
+        "install": 1
+      },
+      "platforms": {
+        "linux": {
+          "source": "github-release",
+          "arch": "x64",
+          "recipe": {
+            "schema": 1,
+            "repo": "keepassxreboot/keepassxc",
+            "strategy": "pinned-github",
+            "version": "2.7.12",
+            "steps": [
+              {
+                "type": "download",
+                "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.7.12/KeePassXC-2.7.12-x86_64.AppImage",
+                "file": "KeePassXC-2.7.12-x86_64.AppImage",
+                "size": 49247424,
+                "sha256": "564fe8b751b9ef7aa057e4d3d0b2878db24eaa0f6b1c855c82e699ab0913ae49"
+              },
+              {
+                "type": "appimage-unpack",
+                "file": "KeePassXC-2.7.12-x86_64.AppImage"
+              },
+              {
+                "type": "find-entry",
+                "hint": "keepassxc",
+                "kind": "gui"
+              }
+            ],
+            "launch": {
+              "kind": "gui"
+            }
+          },
+          "verified": {
+            "ok": true,
+            "at": "2026-11-19T16:05:33Z",
+            "check": "program present and executable",
+            "output": "pkg/squashfs-root/AppRun"
+          },
+          "heldBack": {
+            "version": "2.8.0",
+            "fingerprint": "3ab1bfbb422272334b48057e6bfc984c839375d9a1cd9350c4ea62ca0b55ca5f",
+            "why": "This build needs GLIBC_2.38, newer than this computer has"
+          }
+        },
+        "windows": {
+          "source": "github-release",
+          "arch": "x64",
+          "recipe": {
+            "schema": 1,
+            "repo": "keepassxreboot/keepassxc",
+            "strategy": "pinned-github",
+            "version": "2.7.12",
+            "steps": [
+              {
+                "type": "download",
+                "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.7.12/KeePassXC-2.7.12-Win64.zip",
+                "file": "KeePassXC-2.7.12-Win64.zip",
+                "sha256": "958234b0669d757b53eacf42bdd5de0fa1cc1ab7527709ddf4f7e29c06a8305f",
+                "size": 35395629
+              },
+              {
+                "type": "extract",
+                "file": "KeePassXC-2.7.12-Win64.zip"
+              },
+              {
+                "type": "find-entry",
+                "hint": "keepassxc",
+                "kind": "gui"
+              }
+            ],
+            "launch": {
+              "kind": "gui"
+            }
+          },
+          "verified": null
+        },
+        "mac": {
+          "source": "homebrew",
+          "arch": "arm64",
+          "recipe": {
+            "schema": 1,
+            "repo": "keepassxreboot/keepassxc",
+            "strategy": "pinned-homebrew",
+            "version": "2.8.0",
+            "steps": [
+              {
+                "type": "download",
+                "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.8.0/KeePassXC-2.8.0-1-arm64.dmg",
+                "file": "KeePassXC-2.8.0-1-arm64.dmg",
+                "sha256": "85f0e75e258ef513f0fc7f5bf470cad0943b7d7e8191b2171f9898ad32e62b9c"
+              },
+              {
+                "type": "dmg-copy",
+                "file": "KeePassXC-2.8.0-1-arm64.dmg"
+              },
+              {
+                "type": "find-entry",
+                "entry": "KeePassXC.app",
+                "kind": "gui"
+              }
+            ],
+            "launch": {
+              "kind": "gui"
+            }
+          },
+          "verified": null
+        }
+      },
+      "refs": {
+        "flathub": "org.keepassxc.KeePassXC",
+        "homebrew": "keepassxc",
+        "scoop": "extras/keepassxc"
+      },
+      "scan": null,
+      "agent": {
+        "sensitive": true,
+        "why_sensitive": "A password manager. Agents get only verbs that never open a password database, and each is off until the user turns it on.",
+        "verbs": [
+          {
+            "name": "generate_password",
+            "summary": "Make a new random password. Opens no password database",
+            "summary_zh": "生成一个新的随机密码（不打开任何密码库）",
+            "exec": "@launch",
+            "args": [
+              "cli",
+              "generate",
+              "-L",
+              "{length}",
+              "-l",
+              "-U",
+              "-n",
+              {
+                "if": "symbols",
+                "args": [
+                  "-s"
+                ]
+              },
+              {
+                "if": "exclude_similar",
+                "args": [
+                  "--exclude-similar"
+                ]
+              }
+            ],
+            "os": {
+              "windows": {
+                "exec": "keepassxc-cli",
+                "args": [
+                  "generate",
+                  "-L",
+                  "{length}",
+                  "-l",
+                  "-U",
+                  "-n",
+                  {
+                    "if": "symbols",
+                    "args": [
+                      "-s"
+                    ]
+                  },
+                  {
+                    "if": "exclude_similar",
+                    "args": [
+                      "--exclude-similar"
+                    ]
+                  }
+                ]
+              },
+              "mac": {
+                "exec": "keepassxc-cli",
+                "args": [
+                  "generate",
+                  "-L",
+                  "{length}",
+                  "-l",
+                  "-U",
+                  "-n",
+                  {
+                    "if": "symbols",
+                    "args": [
+                      "-s"
+                    ]
+                  },
+                  {
+                    "if": "exclude_similar",
+                    "args": [
+                      "--exclude-similar"
+                    ]
+                  }
+                ]
+              }
+            },
+            "input": {
+              "length": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 128,
+                "default": 24,
+                "description": "Number of characters"
+              },
+              "symbols": {
+                "type": "boolean",
+                "default": true,
+                "description": "Include symbols such as !#%"
+              },
+              "exclude_similar": {
+                "type": "boolean",
+                "default": false,
+                "description": "Leave out look-alikes such as 0/O and l/1"
+              }
+            },
+            "output": "text",
+            "safety": "read-only",
+            "timeoutSec": 20,
+            "check": {
+              "input": {
+                "length": 32
+              },
+              "expect": {
+                "stdout": "^\\S{32}\\s*$"
+              }
+            }
+          },
+          {
+            "name": "generate_passphrase",
+            "summary": "Make a passphrase of random words, easier to type and remember. Opens no password database",
+            "summary_zh": "生成由随机单词组成的密码短语（不打开任何密码库）",
+            "exec": "@launch",
+            "args": [
+              "cli",
+              "diceware",
+              "-W",
+              "{words}"
+            ],
+            "os": {
+              "windows": {
+                "exec": "keepassxc-cli",
+                "args": [
+                  "diceware",
+                  "-W",
+                  "{words}"
+                ]
+              },
+              "mac": {
+                "exec": "keepassxc-cli",
+                "args": [
+                  "diceware",
+                  "-W",
+                  "{words}"
+                ]
+              }
+            },
+            "input": {
+              "words": {
+                "type": "integer",
+                "minimum": 4,
+                "maximum": 20,
+                "default": 7,
+                "description": "Number of words"
+              }
+            },
+            "output": "text",
+            "safety": "read-only",
+            "timeoutSec": 20,
+            "check": {
+              "input": {
+                "words": 6
+              },
+              "expect": {
+                "stdout": "^(\\S+ ){5}\\S+\\s*$"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "audacity/audacity",
       "name": "Audacity",
       "name_zh": "Audacity",
@@ -1960,313 +2277,6 @@
         "scoop": "extras/joplin"
       },
       "scan": null
-    },
-    {
-      "id": "keepassxreboot/keepassxc",
-      "name": "KeePassXC",
-      "name_zh": "KeePassXC",
-      "summary": "Secure and Full-featured Password Manager",
-      "summary_zh": "安全、功能齐全的本地密码管理器",
-      "summary_zh_source": "draft",
-      "note_zh": "把所有密码加密保存在本地文件里，不依赖云端。",
-      "note_en": "Keeps all your passwords in an encrypted local file, with no cloud needed.",
-      "note_source": "draft",
-      "tasks": [
-        "passwords"
-      ],
-      "kind": "gui",
-      "icon": "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/icons/128x128/org.keepassxc.KeePassXC.desktop.png",
-      "screenshots": [
-        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-1_1248x949@1.png",
-        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-2_1248x888@1.png",
-        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-3_1248x890@1.png",
-        "https://dl.flathub.org/media/org/keepassxc/KeePassXC.desktop/8703bd4e659abcb1dac1d6646881bb00/screenshots/image-4_1248x949@1.png"
-      ],
-      "homepage": "https://keepassxc.org",
-      "github": "keepassxreboot/keepassxc",
-      "license": "GPL-3.0-or-later",
-      "usage": "very-high",
-      "signals": {
-        "flathubInstalls": 29043,
-        "brewInstalls30d": 4105,
-        "githubDownloads": 1042793,
-        "repologyRepos": 122,
-        "stars": 30063,
-        "lastRelease": "2026-10-21T21:57:23Z",
-        "archived": false
-      },
-      "score": 0.892,
-      "scoreParts": {
-        "usage": 0.989,
-        "maturity": 1,
-        "maintenance": 1,
-        "friendly": 0.8,
-        "install": 0.5
-      },
-      "platforms": {
-        "linux": {
-          "source": "github-release",
-          "arch": "x64",
-          "recipe": {
-            "schema": 1,
-            "repo": "keepassxreboot/keepassxc",
-            "strategy": "pinned-github",
-            "version": "2.8.0",
-            "steps": [
-              {
-                "type": "download",
-                "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.8.0/KeePassXC-2.8.0-1-x86_64.AppImage",
-                "file": "KeePassXC-2.8.0-1-x86_64.AppImage",
-                "size": 52062712,
-                "sha256": "3ab1bfbb422272334b48057e6bfc984c839375d9a1cd9350c4ea62ca0b55ca5f"
-              },
-              {
-                "type": "appimage-unpack",
-                "file": "KeePassXC-2.8.0-1-x86_64.AppImage"
-              },
-              {
-                "type": "find-entry",
-                "hint": "keepassxc",
-                "kind": "gui"
-              }
-            ],
-            "launch": {
-              "kind": "gui"
-            }
-          },
-          "verified": null
-        },
-        "windows": {
-          "source": "github-release",
-          "arch": "x64",
-          "recipe": {
-            "schema": 1,
-            "repo": "keepassxreboot/keepassxc",
-            "strategy": "pinned-github",
-            "version": "2.7.12",
-            "steps": [
-              {
-                "type": "download",
-                "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.7.12/KeePassXC-2.7.12-Win64.zip",
-                "file": "KeePassXC-2.7.12-Win64.zip",
-                "sha256": "958234b0669d757b53eacf42bdd5de0fa1cc1ab7527709ddf4f7e29c06a8305f",
-                "size": 35395629
-              },
-              {
-                "type": "extract",
-                "file": "KeePassXC-2.7.12-Win64.zip"
-              },
-              {
-                "type": "find-entry",
-                "hint": "keepassxc",
-                "kind": "gui"
-              }
-            ],
-            "launch": {
-              "kind": "gui"
-            }
-          },
-          "verified": null
-        },
-        "mac": {
-          "source": "homebrew",
-          "arch": "arm64",
-          "recipe": {
-            "schema": 1,
-            "repo": "keepassxreboot/keepassxc",
-            "strategy": "pinned-homebrew",
-            "version": "2.8.0",
-            "steps": [
-              {
-                "type": "download",
-                "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.8.0/KeePassXC-2.8.0-1-arm64.dmg",
-                "file": "KeePassXC-2.8.0-1-arm64.dmg",
-                "sha256": "85f0e75e258ef513f0fc7f5bf470cad0943b7d7e8191b2171f9898ad32e62b9c"
-              },
-              {
-                "type": "dmg-copy",
-                "file": "KeePassXC-2.8.0-1-arm64.dmg"
-              },
-              {
-                "type": "find-entry",
-                "entry": "KeePassXC.app",
-                "kind": "gui"
-              }
-            ],
-            "launch": {
-              "kind": "gui"
-            }
-          },
-          "verified": null
-        }
-      },
-      "refs": {
-        "flathub": "org.keepassxc.KeePassXC",
-        "homebrew": "keepassxc",
-        "scoop": "extras/keepassxc"
-      },
-      "scan": null,
-      "agent": {
-        "sensitive": true,
-        "why_sensitive": "A password manager. Agents get only verbs that never open a password database, and each is off until the user turns it on.",
-        "verbs": [
-          {
-            "name": "generate_password",
-            "summary": "Make a new random password. Opens no password database",
-            "summary_zh": "生成一个新的随机密码（不打开任何密码库）",
-            "exec": "@launch",
-            "args": [
-              "cli",
-              "generate",
-              "-L",
-              "{length}",
-              "-l",
-              "-U",
-              "-n",
-              {
-                "if": "symbols",
-                "args": [
-                  "-s"
-                ]
-              },
-              {
-                "if": "exclude_similar",
-                "args": [
-                  "--exclude-similar"
-                ]
-              }
-            ],
-            "os": {
-              "windows": {
-                "exec": "keepassxc-cli",
-                "args": [
-                  "generate",
-                  "-L",
-                  "{length}",
-                  "-l",
-                  "-U",
-                  "-n",
-                  {
-                    "if": "symbols",
-                    "args": [
-                      "-s"
-                    ]
-                  },
-                  {
-                    "if": "exclude_similar",
-                    "args": [
-                      "--exclude-similar"
-                    ]
-                  }
-                ]
-              },
-              "mac": {
-                "exec": "keepassxc-cli",
-                "args": [
-                  "generate",
-                  "-L",
-                  "{length}",
-                  "-l",
-                  "-U",
-                  "-n",
-                  {
-                    "if": "symbols",
-                    "args": [
-                      "-s"
-                    ]
-                  },
-                  {
-                    "if": "exclude_similar",
-                    "args": [
-                      "--exclude-similar"
-                    ]
-                  }
-                ]
-              }
-            },
-            "input": {
-              "length": {
-                "type": "integer",
-                "minimum": 8,
-                "maximum": 128,
-                "default": 24,
-                "description": "Number of characters"
-              },
-              "symbols": {
-                "type": "boolean",
-                "default": true,
-                "description": "Include symbols such as !#%"
-              },
-              "exclude_similar": {
-                "type": "boolean",
-                "default": false,
-                "description": "Leave out look-alikes such as 0/O and l/1"
-              }
-            },
-            "output": "text",
-            "safety": "read-only",
-            "timeoutSec": 20,
-            "check": {
-              "input": {
-                "length": 32
-              },
-              "expect": {
-                "stdout": "^\\S{32}\\s*$"
-              }
-            }
-          },
-          {
-            "name": "generate_passphrase",
-            "summary": "Make a passphrase of random words, easier to type and remember. Opens no password database",
-            "summary_zh": "生成由随机单词组成的密码短语（不打开任何密码库）",
-            "exec": "@launch",
-            "args": [
-              "cli",
-              "diceware",
-              "-W",
-              "{words}"
-            ],
-            "os": {
-              "windows": {
-                "exec": "keepassxc-cli",
-                "args": [
-                  "diceware",
-                  "-W",
-                  "{words}"
-                ]
-              },
-              "mac": {
-                "exec": "keepassxc-cli",
-                "args": [
-                  "diceware",
-                  "-W",
-                  "{words}"
-                ]
-              }
-            },
-            "input": {
-              "words": {
-                "type": "integer",
-                "minimum": 4,
-                "maximum": 20,
-                "default": 7,
-                "description": "Number of words"
-              }
-            },
-            "output": "text",
-            "safety": "read-only",
-            "timeoutSec": 20,
-            "check": {
-              "input": {
-                "words": 6
-              },
-              "expect": {
-                "stdout": "^(\\S+ ){5}\\S+\\s*$"
-              }
-            }
-          }
-        ]
-      }
     },
     {
       "id": "peazip/peazip",

@@ -53,8 +53,8 @@ Stars show that an app is famous, not that it is good. The pipeline in `tools/cu
 
 | OS | Apps with a recipe | From | Install checked |
 |---|---|---|---|
-| Linux | 134 | GitHub releases | 29 ok, 1 failed (Flameshot), 104 not checked yet (time cap) |
-| Windows | 109 | Scoop 53, GitHub 56 | not yet (nightly CI) |
+| Linux | 135 | GitHub releases 134, LibreOffice already on the computer 1 | 30 ok, 1 failed (Flameshot), 104 not checked yet (time cap) |
+| Windows | 110 | Scoop 53, GitHub 56, LibreOffice already on the computer 1 | not yet (nightly CI) |
 | Mac | 176 | Homebrew 117, GitHub 59 | not yet (nightly CI) |
 
 72 apps have recipes for all three. On each OS, simple mode hides an app whose install check failed. An app not checked yet shows a "还没在 … 上验证" badge.
@@ -100,7 +100,7 @@ None of these can be done from here: each needs your account, money, or a decisi
 | Phase | Item | Status |
 |---|---|---|
 | **MVP** | simple mode default, advanced mode one switch away | done |
-| | 150–200 curated GUI apps with pinned recipes | done: 200 (Linux 134, Windows 109, Mac 176) |
+| | 150–200 curated GUI apps with pinned recipes | done: 200 (Linux 135, Windows 110, Mac 176) |
 | | Windows build, signing, auto-update; Mac notarization | built and wired; needs items 1–3 |
 | | nightly install verification on 3 OSes | workflow written; needs item 1 |
 | | download mirror with sha256 | done; hosting needs item 4 |
@@ -115,7 +115,7 @@ None of these can be done from here: each needs your account, money, or a decisi
 - **Archive shelf has 2 apps.** 7-Zip, NanaZip and Keka fail the license gate because GitHub reports no SPDX license; an editor override can add them.
 - **No Windows recipe for Krita, GIMP, Inkscape or VLC.** Scoop ships them as installers or `.7z`, and the store refuses both. Adding `.7z` extraction would bring several back.
 - **Windows-only apps score lower on usage**, because Scoop publishes no install counts.
-- **KeePassXC's newest AppImage needs a newer glibc than this computer has.** The store counts that as "computer too old", not a failure.
+- **Some new Linux builds need a newer glibc than older systems have** (KeePassXC 2.8.0 on Ubuntu 22.04). Verification then tries older releases and keeps the newest one that works (`heldBack`, here 2.7.12). The catch: users with newer systems also get the older release until the nightly run on a newer machine passes.
 - **Nothing has run on a real Windows or Mac yet**, including tests, installs, signing and notarization.
 - Separate work in progress in another session: AI agents using the installed apps ([AGENT_INTERFACES.md](AGENT_INTERFACES.md)).
 
