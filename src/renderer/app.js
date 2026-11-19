@@ -116,11 +116,16 @@ function renderNav() {
 function renderFoot() {
   const s = state.status;
   if (!s) return;
-  const rate = s.rate?.remaining != null ? `GitHub: ${s.rate.remaining}/${s.rate.limit} calls left` : 'GitHub: ready';
+  const r = s.rate;
+  const low = r?.remaining != null && r.remaining < 15;
+  const rate = r?.remaining == null ? 'GitHub: ready'
+    : `GitHub: ${r.remaining.toLocaleString()} of ${r.limit.toLocaleString()} lookups left${low ? ` until ${new Date(r.reset).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`;
+  const tip = r?.authenticated ? 'Signed in to GitHub: 5,000 lookups an hour'
+    : 'Opening a new app page uses 2–3 lookups; pages opened in the last day are free. Sign in under Settings for 5,000 an hour.';
   $('#foot').innerHTML = `
     <div>${esc(s.platformLabel)}</div>
     <div><span class="dot ${s.sandbox ? '' : 'off'}"></span>Sandbox ${s.sandbox ? 'on' : 'off'}</div>
-    <div title="Add a token in Settings for 5,000 calls an hour">${rate}</div>`;
+    <a href="#/settings" class="rate ${low ? 'low' : ''}" title="${esc(tip)}">${rate}</a>`;
 }
 
 async function refreshStatus() {
@@ -169,10 +174,10 @@ function tile(item, installed) {
   const id = `${item.owner}/${item.repo}`.toLowerCase();
   const isIn = installed.has(id);
   if (isIn) item = { ...item, name: state.library.find((a) => a.id === id)?.name || item.name };
-  return `<div class="card tile" data-go="#/app/${esc(item.owner)}/${esc(item.repo)}">
+  return `<div class="card tile" data-go="#/${item.list ? 'list' : 'app'}/${esc(item.owner)}/${esc(item.repo)}">
     <img class="av" src="${avatar(item.owner, 88)}" alt="" loading="lazy" referrerpolicy="no-referrer">
     <div style="min-width:0;flex:1">
-      <div class="t"><span>${esc(item.name || item.repo)}</span>${isIn ? '<span class="tag-installed">INSTALLED</span>' : ''}</div>
+      <div class="t"><span>${esc(item.name || item.repo)}</span>${isIn ? '<span class="tag-installed">INSTALLED</span>' : ''}${item.list ? '<span class="tag-list">LIST</span>' : ''}</div>
       <div class="o">${esc(item.owner)}</div>
       <div class="d">${esc(item.blurb || item.description || '')}</div>
       ${item.stars != null ? `<div class="meta"><span>${icon('star').replace('class="i"', 'class="i" style="width:13px;height:13px;vertical-align:-2px"')} ${fmtStars(item.stars)}</span>${item.language ? `<span>${esc(item.language)}</span>` : ''}${item.pushedAt ? `<span>${ago(item.pushedAt)}</span>` : ''}</div>` : ''}
@@ -278,11 +283,13 @@ function renderDetails(id) {
       <div>
         <div class="card panel">
           <h3>How it will be installed</h3>
-          ${d.candidates.length ? `<div class="ways">${d.candidates.map((x) => wayHtml(x, sel)).join('')}</div>
+          ${d.list ? `<p class="muted">This repo is a list of ${d.list.count.toLocaleString()} GitHub projects, not an app. Open it as a shelf and install any of them.</p>
+            <a class="btn primary" href="#/list/${esc(d.owner)}/${esc(d.repo)}">${icon('stack')} Browse the list</a>` : ''}
+          ${d.list && !d.candidates.length ? '' : d.candidates.length ? `<div class="ways">${d.candidates.map((x) => wayHtml(x, sel)).join('')}</div>
           ${c ? `<ol class="plan">${c.plan.map((p) => `<li>${esc(p)}</li>`).join('')}<li class="then">${esc(c.then)}</li></ol>` : ''}
           <p class="faint" style="font-size:12px;margin:10px 0 0">Everything goes into this app's own folder. Nothing needs admin rights. Uninstalling removes the folder.</p>`
-            : `<p class="muted">No way to install this repo was found. It may be a library, a docs site, or need steps the store can't do safely yet.</p>
-               ${i.homepage ? `<a class="btn" href="${esc(i.homepage)}">${icon('globe')} Open its website</a>` : ''}`}
+            : `<p class="muted">No install route was found. The repo has no ready-made download for ${esc(state.status?.platformLabel || 'this computer')}, and its files don't match a route the store can run safely. It may be a library, a docs site, or need manual steps.</p>
+               <div class="row" id="noway">${i.homepage ? `<a class="btn" href="${esc(i.homepage)}">${icon('globe')} Open its website</a>` : ''}</div>`}
         </div>
         <div class="card panel">
           <div class="row" style="justify-content:space-between"><h3 style="margin:0">Trust</h3>${trustBadge((c || d).trust || d.trust)}</div>
@@ -290,6 +297,16 @@ function renderDetails(id) {
         </div>
       </div>
     </div>`;
+  // no route: point at the README's own install steps
+  const noway = $('#noway', page);
+  const howto = noway && $$('#readme h1, #readme h2, #readme h3', page).find((h) => /install|getting started|quick ?start|download|setup|usage/i.test(h.textContent));
+  if (howto) {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerHTML = `${icon('file')} Read its install steps`;
+    b.onclick = () => howto.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    noway.prepend(b);
+  }
   $$('.way', page).forEach((el) => el.addEventListener('click', () => {
     const idx = Number(el.dataset.idx);
     if (!d.candidates[idx].available) return;
@@ -335,7 +352,10 @@ function ctaHtml(d, app, c) {
       <div class="note">${app.verified?.ok ? `${icon('check').replace('class="i"', 'class="i" style="color:var(--good);width:14px;height:14px;vertical-align:-2px"')} Verified on this computer` : 'Installed (not verified)'} · ${esc(app.version || '')} · ${fmtSize(app.sizeBytes)}</div>
       <div class="row"><button class="btn small ghost" data-act="install">${icon('refresh')} Reinstall</button><button class="btn small ghost danger" data-act="uninstall">${icon('trash')} Uninstall</button></div>`;
   }
-  if (!c) return '<div class="note">Can\'t be installed automatically</div>';
+  if (d.list) return `<a class="btn primary big" href="#/list/${esc(d.owner)}/${esc(d.repo)}">${icon('stack')} Browse the list</a>
+    <div class="note">A list of ${d.list.count.toLocaleString()} projects, not an app</div>`;
+  if (!c) return `<div class="note">No install route found</div>
+    <a class="btn small" href="${esc(d.info.htmlUrl)}">${icon('external')} Open on GitHub</a>`;
   return `<button class="btn primary big" data-act="install" ${c.available ? '' : 'disabled'}>${icon('download')} Install</button>
     <div class="note">${esc(c.title)}${c.download ? ` · ${fmtSize(c.download)}` : ''}</div>`;
 }
@@ -872,9 +892,13 @@ async function viewSettings() {
   const toolNames = { uv: 'uv (Python)', npm: 'npm (Node)', podman: 'Podman', docker: 'Docker', cargo: 'Rust', go: 'Go', bwrap: 'bubblewrap sandbox' };
   page.innerHTML = `<h1>Settings</h1>
     <div class="card panel">
-      <div class="set"><div class="k">GitHub token<small>Optional. Without one, GitHub allows 60 calls an hour, about 20 app pages. A token with no scopes raises that to 5,000. It is stored only on this computer.</small></div>
-        <div><div class="row"><input type="password" id="token" placeholder="${s.githubToken ? esc(s.githubToken) : 'github_pat_… (no scopes needed)'}"><button class="btn" data-act="token">Save</button>${s.githubToken ? '<button class="btn ghost" data-act="cleartoken">Remove</button>' : ''}</div>
-        <p class="faint" style="font-size:12px;margin:6px 0 0">${s.hasToken ? 'A token is in use.' : 'No token: using the shared limit.'} ${st.rate?.remaining != null ? `${st.rate.remaining} of ${st.rate.limit} calls left this hour.` : ''}</p></div></div>
+      <div class="set"><div class="k">GitHub lookups<small>Without signing in, GitHub allows 60 lookups an hour. A new app page uses 2–3, so that is about 20–30 new pages; pages opened in the last day are free. Signed in, the limit is 5,000.</small></div>
+        <div>
+          ${s.ghAvailable ? `<div class="row"><label class="row"><input type="checkbox" id="ghlogin" ${s.useGhLogin ? 'checked' : ''}> Use my GitHub CLI login</label></div>
+          <p class="faint" style="font-size:12px;margin:4px 0 12px">Asks <code>gh</code> for its token each time the store starts. The store keeps it in memory, uses it only to read public repo info from api.github.com, and never saves it.</p>` : ''}
+          <div class="row"><input type="password" id="token" placeholder="${s.githubToken ? esc(s.githubToken) : 'or paste a token: github_pat_… (no scopes needed)'}"><button class="btn" data-act="token">Save</button>${s.githubToken ? '<button class="btn ghost" data-act="cleartoken">Remove</button>' : ''}</div>
+          <p class="faint" style="font-size:12px;margin:6px 0 0">${{ settings: 'Using the token saved here.', env: 'Using the token from GITHUB_TOKEN / GH_TOKEN.', gh: 'Using your GitHub CLI login.' }[s.tokenSource] || 'Not signed in: using the shared limit.'} ${st.rate?.remaining != null ? `${st.rate.remaining.toLocaleString()} of ${st.rate.limit.toLocaleString()} lookups left this hour.` : ''}</p>
+        </div></div>
       <div class="set"><div class="k">CPU cores for installs<small>Builds and installs use at most this many cores at low priority, so the computer stays responsive.</small></div>
         <div class="row"><input type="range" id="cores" min="1" max="${s.cores}" value="${s.cpuCores}"><b id="coresv">${s.cpuCores}</b><span class="faint">of ${s.cores}</span></div></div>
       <div class="set"><div class="k">Sandbox<small>Command-line and web apps see only their own folder, read-only system files, and the files you pick.</small></div>
@@ -890,6 +914,14 @@ async function viewSettings() {
     if (btn.dataset.act === 'cleartoken') { await api('setSettings', { githubToken: '' }); toast('Token removed'); viewSettings(); }
     if (btn.dataset.act === 'data') native('showFolder', st.dataDir);
   };
+  $('#ghlogin')?.addEventListener('change', async (e) => {
+    try {
+      await api('setSettings', { useGhLogin: e.target.checked });
+      toast(e.target.checked ? 'Signed in with your GitHub CLI login' : 'GitHub CLI login no longer used', 'good');
+    } catch (err) { toast(esc(err.message), 'bad'); }
+    await refreshStatus();
+    viewSettings();
+  });
   $('#cores').addEventListener('input', (e) => { $('#coresv').textContent = e.target.value; });
   $('#cores').addEventListener('change', (e) => api('setSettings', { cpuCores: Number(e.target.value) }));
   $('#sandbox').addEventListener('change', async (e) => { await api('setSettings', { sandbox: e.target.checked }); await refreshStatus(); toast(`Sandbox ${e.target.checked ? 'on' : 'off'}`); });

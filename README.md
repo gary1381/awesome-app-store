@@ -67,8 +67,15 @@ npm run web          # same UI in a browser at 127.0.0.1:4785 (token-protected)
 node src/cli/aas.js plan BurntSushi/ripgrep     # command line: search | plan | install | run | form | list | remove
 ```
 
-Set `AAS_HOME` to keep the data somewhere else. Set `GITHUB_TOKEN`, or add a
-token in Settings, to raise GitHub's limit from 60 to 5,000 calls an hour.
+Set `AAS_HOME` to keep the data somewhere else.
+
+Without signing in, GitHub allows 60 lookups an hour, and a new app page uses
+2–3 of them (pages opened in the last day are free). To raise that to 5,000,
+tick **Use my GitHub CLI login** in Settings if `gh` is signed in, or paste a
+token there, or set `GITHUB_TOKEN`.
+
+Awesome lists open as shelves, not app pages. Inside a list of lists (such as
+`sindresorhus/awesome`), each entry opens as a list too.
 
 ## Build installers
 

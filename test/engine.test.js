@@ -11,16 +11,17 @@ import { fileURLToPath } from 'node:url';
 import { pickAsset, classifyAsset } from '../src/engine/platform.js';
 import { parseHelp, buildArgv, isMetaOption } from '../src/engine/helpparse.js';
 import { parseTomlLite, readPython, readCargo, parseDockerRuns, detectPyApp, pythonRequest } from '../src/engine/manifests.js';
-import { parseAwesomeList } from '../src/engine/catalog.js';
+import { parseAwesomeList, looksLikeList } from '../src/engine/catalog.js';
 import { validateRecipe, describeStep } from '../src/engine/recipe.js';
 import { planCandidates } from '../src/engine/strategies.js';
 import { bwrapArgs, grantsForArgs } from '../src/engine/sandbox.js';
-import { parseRepoRef } from '../src/engine/github.js';
+import { parseRepoRef, GitHub } from '../src/engine/github.js';
 import { trustReport } from '../src/engine/trust.js';
 import { Paths } from '../src/engine/paths.js';
 import { Installer } from '../src/engine/installer.js';
 import { Settings } from '../src/engine/library.js';
 import { detectTools } from '../src/engine/tools.js';
+import { Engine } from '../src/engine/index.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const help = (name) => fs.readFileSync(path.join(HERE, 'fixtures', 'help', name + '.txt'), 'utf8');
@@ -147,6 +148,44 @@ test('turns an awesome list into sections of repos', () => {
   assert.equal(s[1].items.length, 1);
 });
 
+test('reads badge-style entries and marks lists of lists', () => {
+  const md = [
+    '## Audio',
+    '- [![Open-Source Software][oss icon]](https://github.com/qarmin/czkawka) [Czkawka](https://github.com/qarmin/czkawka) - Finds duplicates.',
+    '- [![Open-Source Software][oss icon]](https://github.com/dialect-app/dialect/) [Dialect](https://apps.gnome.org/Dialect/) - A translation app.',
+    '- [[Un]MuteMic](https://github.com/CocoaHeadsBrasil/MuteUnmuteMic) - Mutes the mic.',
+    '- **[Bat](https://github.com/sharkdp/bat)** - cat with wings.',
+  ].join('\n');
+  const items = parseAwesomeList(md)[0].items;
+  assert.deepEqual(items.map((i) => i.name), ['Czkawka', 'Dialect', '[Un]MuteMic', 'Bat']);
+  assert.deepEqual(items.map((i) => i.description), ['Finds duplicates.', 'A translation app.', 'Mutes the mic.', 'cat with wings.']);
+  assert.ok(items.every((i) => !i.list));
+
+  const lists = parseAwesomeList('- [Node.js](https://github.com/sindresorhus/awesome-nodejs)\n- [iOS](https://github.com/vsouza/awesome-ios)\n- [Frontend](https://github.com/dypsilon/frontend-dev-bookmarks)');
+  assert.ok(lists[0].items.every((i) => i.list), 'mostly lists: every entry opens as a list');
+  assert.deepEqual(['awesome', 'awesome-python', 'Awesome-Linux-Software-zh_CN', 'rust-awesome'].map((r) => looksLikeList(r)), [false, true, true, true]);
+  assert.equal(looksLikeList('frontend-dev-bookmarks', ['awesome-list']), true);
+});
+
+test('search has its own budget and seeds repo pages', async () => {
+  const calls = [];
+  const repoObj = { name: 'tool', owner: { login: 'acme', avatar_url: '' }, full_name: 'acme/tool', default_branch: 'main' };
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    const search = url.includes('/search/');
+    return new Response(JSON.stringify(search ? { total_count: 1, items: [repoObj] } : repoObj), {
+      headers: { 'content-type': 'application/json', 'x-ratelimit-remaining': search ? '9' : '57', 'x-ratelimit-limit': search ? '10' : '60', 'x-ratelimit-resource': search ? 'search' : 'core' },
+    });
+  };
+  const gh = new GitHub({ cacheDir: fs.mkdtempSync(path.join(os.tmpdir(), 'aas-gh-')), fetchImpl });
+  const res = await gh.search('tool');
+  assert.equal(gh.rate.remaining, null, 'a search does not touch the hourly budget');
+  assert.equal(gh.rates.search.remaining, 9);
+  gh.seedRepo(res.items[0]);
+  assert.equal((await gh.repo('acme', 'tool')).full_name, 'acme/tool');
+  assert.equal(calls.length, 1, 'opening a search result costs no repo call');
+});
+
 // ---------- recipes ----------
 test('recipe validation refuses unsafe recipes', () => {
   const ok = { schema: 1, repo: 'a/b', steps: [{ type: 'download', url: 'https://github.com/a/b/releases/download/v1/x.tar.gz', file: 'x.tar.gz' }], launch: { kind: 'cli' } };
@@ -269,5 +308,74 @@ test('installs a release archive, verifies it, and rolls back on a bad checksum'
   bad.recipe.steps[0].sha256 = 'b'.repeat(64);
   await assert.rejects(inst.install({ facts: facts(), candidate: bad }), /Checksum mismatch/);
   assert.ok(fs.existsSync(path.join(paths.app('acme/tool').bin, 'tool')), 'previous install restored');
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+// ---------- engine, offline ----------
+// A tiny fake GitHub: one awesome list and one plain library.
+function fakeGitHub(seen) {
+  const listReadme = '# Awesome Tools\n\n## Tools\n\n' + Array.from({ length: 20 }, (_, i) => `- [Tool ${i}](https://github.com/acme/tool${i}) - Tool number ${i}.`).join('\n');
+  const repo = (name, extra = {}) => ({ name, full_name: `acme/${name}`, owner: { login: 'acme', avatar_url: '' }, default_branch: 'main', stargazers_count: 10, created_at: '2020-01-01T00:00:00Z', pushed_at: new Date().toISOString(), topics: [], license: null, html_url: `https://github.com/acme/${name}`, ...extra });
+  return async (url, opts = {}) => {
+    seen.push({ url, auth: opts.headers?.Authorization || null });
+    const json = (b) => new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json', 'x-ratelimit-remaining': '50', 'x-ratelimit-limit': '60' } });
+    const m = url.match(/^https:\/\/api\.github\.com\/repos\/acme\/([\w-]+)(\/contents|\/releases)?/);
+    if (m && !m[2]) return json(repo(m[1]));
+    if (m && m[2] === '/contents') return json([{ name: 'README.md', type: 'file', size: 10 }]);
+    if (m && m[2] === '/releases') return json([]);
+    if (url.includes('/acme/my-tools/main/README.md')) return new Response(listReadme);
+    if (url.includes('/acme/libthing/main/README.md')) return new Response('# libthing\n\n## Installation\n\nAdd it to your build.\n');
+    return new Response('not found', { status: 404 });
+  };
+}
+
+test('an app page tells a list from an app', async (t) => {
+  const seen = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fakeGitHub(seen);
+  t.after(() => { globalThis.fetch = realFetch; });
+  const engine = new Engine({ root: fs.mkdtempSync(path.join(os.tmpdir(), 'aas-eng-')) });
+  const list = await engine.details('acme/my-tools');
+  assert.deepEqual(list.list, { count: 20 });
+  const lib = await engine.details('acme/libthing');
+  assert.equal(lib.list, null);
+  assert.equal(lib.candidates.length, 0);
+  await engine.shutdown();
+});
+
+test('GitHub CLI login: opt-in, in memory, sent only to the API', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aas-ghcli-'));
+  const bin = path.join(tmp, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\n[ -f "$(dirname "$0")/signed-out" ] && exit 1\necho fake-token-123\n', { mode: 0o755 });
+  const saved = { PATH: process.env.PATH, GITHUB_TOKEN: process.env.GITHUB_TOKEN, GH_TOKEN: process.env.GH_TOKEN };
+  process.env.PATH = bin + path.delimiter + process.env.PATH;
+  delete process.env.GITHUB_TOKEN;
+  delete process.env.GH_TOKEN;
+  const seen = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fakeGitHub(seen);
+  t.after(() => {
+    globalThis.fetch = realFetch;
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  });
+
+  const root = path.join(tmp, 'home');
+  const engine = new Engine({ root });
+  await engine.ghReady;
+  assert.equal(engine.gh.token, null, 'off until the user opts in');
+  const s = await engine.setSettings({ useGhLogin: true });
+  assert.equal(s.tokenSource, 'gh');
+  await engine.details('acme/libthing');
+  assert.ok(seen.some((r) => r.url.startsWith('https://api.github.com/') && r.auth === 'Bearer fake-token-123'));
+  assert.ok(seen.filter((r) => !r.url.startsWith('https://api.github.com/')).every((r) => !r.auth), 'raw files never get the token');
+  assert.doesNotMatch(fs.readFileSync(engine.paths.settings, 'utf8'), /fake-token/, 'never saved');
+
+  fs.writeFileSync(path.join(bin, 'signed-out'), '');
+  await engine.setSettings({ useGhLogin: false });
+  await assert.rejects(engine.setSettings({ useGhLogin: true }), /not signed in/);
+  assert.equal(engine.getSettings().useGhLogin, false);
+  assert.equal(engine.gh.token, null);
+  await engine.shutdown();
   fs.rmSync(tmp, { recursive: true, force: true });
 });

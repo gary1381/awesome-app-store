@@ -18,6 +18,18 @@ export function loadCatalog() {
 
 const NOT_REPO = new Set(['sponsors', 'topics', 'features', 'about', 'marketplace', 'orgs', 'apps', 'site', 'collections', 'trending', 'login', 'settings']);
 
+// Link text may hold one level of brackets: [![Open-Source Software][oss icon]](https://github.com/o/r)
+const GH_LINK = /\[((?:[^[\]]|\[[^\]]*\])*)\]\((https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+?))(?:\.git)?\/?(?:[#?][^)]*)?\)/g;
+// Badges and icons: [![alt][ref]](url), [![alt](img)](url), ![alt](img), ![alt][ref]
+const BADGE = /\[!\[[^\]]*\](?:\[[^\]]*\]|\([^)]*\))\]\([^)]*\)|!\[[^\]]*\](?:\[[^\]]*\]|\([^)]*\))/g;
+const LIST_TOPICS = new Set(['awesome-list', 'awesome-lists', 'curated-list', 'lists']);
+
+// "awesome-python", "Awesome-Linux-Software-zh_CN", "rust-awesome": lists of
+// projects, not apps. A bare "awesome" (the window manager) is not.
+export function looksLikeList(repo, topics = []) {
+  return /^awesome[-_.]|[-_.]awesome([-_.]|$)/i.test(repo) || topics.some((t) => LIST_TOPICS.has(t));
+}
+
 // Markdown of an awesome list → sections of GitHub repos.
 export function parseAwesomeList(markdown, { self = '' } = {}) {
   const sections = [];
@@ -33,7 +45,7 @@ export function parseAwesomeList(markdown, { self = '' } = {}) {
     const item = line.match(/^\s*[-*+]\s+(.*)$/);
     if (!item) continue;
     const body = item[1];
-    const links = [...body.matchAll(/\[([^\]]+)\]\((https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+?))(?:\.git)?\/?(?:[#?][^)]*)?\)/g)];
+    const links = [...body.matchAll(GH_LINK)];
     if (!links.length) continue;
     const source = links.find((l) => /source|code|github/i.test(l[1])) || links[0];
     const owner = source[3], repo = source[4];
@@ -41,16 +53,20 @@ export function parseAwesomeList(markdown, { self = '' } = {}) {
     const id = `${owner}/${repo}`.toLowerCase();
     if (id === self.toLowerCase() || seen.has(id)) continue;
     seen.add(id);
-    const name = stripMd(body.match(/^\[([^\]]+)\]/)?.[1] || repo);
+    const clean = body.replace(BADGE, '').trim();
+    const name = stripMd(clean.match(/^\*{0,2}\[((?:[^[\]]|\[[^\]]*\])+)\]/)?.[1] || clean.match(/^\*\*([^*]+)\*\*/)?.[1] || repo) || repo;
     // drop "([Demo](…), [Source Code](…))" groups and `License` tags; keep the sentence
-    const rest = body.replace(/^\[[^\]]+\]\([^)]+\)\s*[-–—:]*\s*/, '')
+    const rest = clean.replace(/^\*{0,2}\[(?:[^[\]]|\[[^\]]*\])+\](?:\([^)]+\))?\*{0,2}\s*[-–—:]*\s*/, '').replace(/^\*\*[^*]+\*\*\s*[-–—:]*\s*/, '')
       .replace(/\((?:[^()]|\([^()]*\))*\)/g, (g) => (g.includes('](') ? '' : g))
       .replace(/`[^`]+`/g, '');
     const description = stripMd(rest).replace(/\s+/g, ' ').trim().slice(0, 200);
     const tags = [...body.matchAll(/`([^`]+)`/g)].map((m) => m[1]).slice(0, 3);
-    section.items.push({ owner, repo, name, description, tags });
+    section.items.push({ owner, repo, name, description, tags, ...(looksLikeList(repo) ? { list: true } : {}) });
   }
   if (section.items.length) sections.push(section);
+  // a list of lists (sindresorhus/awesome): every entry opens as a list
+  const all = sections.flatMap((s) => s.items);
+  if (all.filter((i) => i.list).length > all.length / 2) for (const i of all) i.list = true;
   return sections;
 }
 

@@ -25,7 +25,8 @@ export class GitHub {
     this.token = token;
     this.userAgent = userAgent;
     this.fetch = fetchImpl;
-    this.rate = { remaining: null, limit: null, reset: null };
+    this.rate = { remaining: null, limit: null, reset: null };   // the "core" budget app pages use
+    this.rates = {};                                              // every budget, by resource (core, search, …)
     this.refreshing = new Set();
     if (this.cacheDir) fs.mkdirSync(this.cacheDir, { recursive: true });
   }
@@ -107,15 +108,28 @@ export class GitHub {
     return body;
   }
 
+  // Search has its own budget (10 a minute without a token); don't let it
+  // overwrite the hourly one shown to the user.
   #noteRate(h) {
     const remaining = h.get('x-ratelimit-remaining');
     if (remaining == null) return;
-    this.rate = {
+    const r = {
       remaining: Number(remaining),
       limit: Number(h.get('x-ratelimit-limit')),
       reset: Number(h.get('x-ratelimit-reset')) * 1000,
       authenticated: Boolean(this.token),
     };
+    const resource = h.get('x-ratelimit-resource') || 'core';
+    this.rates[resource] = r;
+    if (resource === 'core') this.rate = r;
+  }
+
+  // Search results carry the full repo object, so opening one needn't ask again.
+  seedRepo(r) {
+    const key = `application/vnd.github+json ${API}/repos/${r.owner.login}/${r.name}`;
+    const cached = this.#readCache(key);
+    if (cached && Date.now() - cached.fetchedAt < 86_400_000) return;
+    this.#writeCache(key, { etag: null, fetchedAt: Date.now(), body: r });
   }
 
   repo(owner, repo, o = {}) {

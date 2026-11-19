@@ -15,10 +15,12 @@ import { Runner } from './runner.js';
 import { Library, Settings } from './library.js';
 import { detectTools, run } from './tools.js';
 import { trustReport } from './trust.js';
-import { loadCatalog, parseAwesomeList } from './catalog.js';
+import { loadCatalog, looksLikeList, parseAwesomeList } from './catalog.js';
 import { parseHelp, buildArgv, isMetaOption } from './helpparse.js';
 import { grantsForArgs, sandboxAvailable } from './sandbox.js';
 import { currentPlatform, platformLabel } from './platform.js';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 
 export class Engine extends EventEmitter {
   constructor({ root } = {}) {
@@ -33,10 +35,33 @@ export class Engine extends EventEmitter {
     this.runner.on('run', (e) => this.emit('event', { channel: 'run', ...e }));
     this.jobs = new Map();
     this.factsCache = new Map();
+    this.ghReady = this.#loadGhLogin();
   }
 
+  #ghToken = null;
+
   #token() {
-    return this.settings.get().githubToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || null;
+    return this.settings.get().githubToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || this.#ghToken || null;
+  }
+
+  #tokenSource() {
+    if (this.settings.get().githubToken) return 'settings';
+    if (process.env.GITHUB_TOKEN || process.env.GH_TOKEN) return 'env';
+    return this.#ghToken ? 'gh' : null;
+  }
+
+  // The GitHub CLI's token, asked for at start when the user opted in. It is
+  // kept in memory and sent only to api.github.com, never written to disk.
+  async #loadGhLogin() {
+    this.#ghToken = null;
+    if (this.settings.get().useGhLogin && this.tools.gh) {
+      try {
+        const { stdout } = await promisify(execFile)(this.tools.gh, ['auth', 'token', '--hostname', 'github.com'], { timeout: 8000 });
+        this.#ghToken = stdout.trim() || null;
+      } catch { /* not signed in */ }
+    }
+    this.gh.token = this.#token();
+    return Boolean(this.#ghToken);
   }
 
   // --- discovery --------------------------------------------------------------
@@ -61,12 +86,15 @@ export class Engine extends EventEmitter {
   async search(query, page = 1) {
     const ref = parseRepoRef(query);
     if (ref && /github\.com|^[\w.-]+\/[\w.-]+$/.test(query.trim())) return { direct: ref, items: [] };
+    await this.ghReady;
     const res = await this.gh.search(query, { page });
+    for (const r of res.items) this.gh.seedRepo(r);
     return {
       total: res.total_count,
       items: res.items.map((r) => ({
         owner: r.owner.login, repo: r.name, name: r.name, description: r.description || '', stars: r.stargazers_count,
         language: r.language, topics: r.topics || [], avatar: r.owner.avatar_url, pushedAt: r.pushed_at, license: r.license?.spdx_id || null,
+        ...(looksLikeList(r.name, r.topics || []) ? { list: true } : {}),
       })),
     };
   }
@@ -74,6 +102,7 @@ export class Engine extends EventEmitter {
   async awesomeList(input) {
     const ref = parseRepoRef(input);
     if (!ref) throw new Error('Give an awesome list as owner/repo or a GitHub link');
+    await this.ghReady;
     const info = await this.gh.repo(ref.owner, ref.repo);
     let md = null;
     for (const name of ['README.md', 'readme.md', 'Readme.md', 'README.markdown', 'README']) {
@@ -92,6 +121,7 @@ export class Engine extends EventEmitter {
     const key = `${owner}/${repo}`.toLowerCase();
     const hit = this.factsCache.get(key);
     if (hit && !fresh && Date.now() - hit.fetchedAt < 10 * 60_000) return hit;
+    await this.ghReady;
     const f = await probe(this.gh, owner, repo, { fresh });
     this.factsCache.set(key, f);
     this.factsCache.set(f.id, f);
@@ -105,6 +135,12 @@ export class Engine extends EventEmitter {
     const override = this.#sharedRecipe(facts.id);
     const candidates = await planCandidates(facts, { gh: this.gh, tools: this.tools, override });
     const sandbox = sandboxAvailable(this.tools) && this.settings.get().sandbox !== false;
+    // An awesome list (or any README that is mostly links to repos) is a shelf, not an app.
+    let list = null;
+    if (facts.readme && (looksLikeList(facts.repo, facts.info.topics) || !candidates.some((c) => c.available))) {
+      const count = parseAwesomeList(facts.readme, { self: facts.id }).reduce((n, s) => n + s.items.length, 0);
+      if (count >= 15) list = { count };
+    }
     return {
       id: facts.id,
       owner: facts.owner,
@@ -125,6 +161,7 @@ export class Engine extends EventEmitter {
         trust: trustReport(facts, c, { sandbox }),
       })),
       trust: trustReport(facts, candidates[0], { sandbox }),
+      list,
       rate: this.gh.rate,
     };
   }
@@ -310,17 +347,30 @@ export class Engine extends EventEmitter {
 
   getSettings() {
     const s = this.settings.get();
-    return { ...s, githubToken: s.githubToken ? '••••' + s.githubToken.slice(-4) : '', hasToken: Boolean(this.#token()), cores: os.availableParallelism?.() || os.cpus().length };
+    return {
+      ...s, githubToken: s.githubToken ? '••••' + s.githubToken.slice(-4) : '',
+      hasToken: Boolean(this.#token()), tokenSource: this.#tokenSource(), ghAvailable: Boolean(this.tools.gh),
+      cores: os.availableParallelism?.() || os.cpus().length,
+    };
   }
 
-  setSettings(patch) {
+  async setSettings(patch) {
     const allowed = {};
     if (typeof patch.githubToken === 'string' && !patch.githubToken.startsWith('••••')) allowed.githubToken = patch.githubToken.trim();
     if (Number.isInteger(patch.cpuCores) && patch.cpuCores >= 1) allowed.cpuCores = patch.cpuCores;
     if (typeof patch.sandbox === 'boolean') allowed.sandbox = patch.sandbox;
+    if (typeof patch.useGhLogin === 'boolean') allowed.useGhLogin = patch.useGhLogin;
     if (Array.isArray(patch.awesomeLists)) allowed.awesomeLists = patch.awesomeLists.filter((x) => parseRepoRef(x)).slice(0, 30);
     this.settings.set(allowed);
     if ('githubToken' in allowed) this.gh.token = this.#token();
+    if ('useGhLogin' in allowed) {
+      this.factsCache.clear();
+      this.ghReady = this.#loadGhLogin();
+      if (allowed.useGhLogin && !(await this.ghReady)) {
+        this.settings.set({ useGhLogin: false });
+        throw new Error('The GitHub CLI is not signed in. Run "gh auth login" in a terminal, then try again.');
+      }
+    }
     return this.getSettings();
   }
 

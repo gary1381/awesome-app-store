@@ -27,7 +27,7 @@ export function detectTools(paths) {
     bwrap: process.platform === 'linux' ? which('bwrap') : null,
     taskset: process.platform === 'linux' ? which('taskset') : null,
     nice: process.platform !== 'win32' ? which('nice') : null,
-    tar: which('tar'), dpkgDeb: which('dpkg-deb'),
+    tar: which('tar'), dpkgDeb: which('dpkg-deb'), gh: which('gh'),
   };
   return tools;
 }

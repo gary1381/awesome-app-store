@@ -23,7 +23,10 @@ maintainer and without a terminal for the user.
 
 ### 1. Probe — read the repo without cloning it
 
-One repo costs three GitHub API calls (repo, root listing, releases). Manifest
+One repo costs three GitHub API calls (repo, root listing, releases), or two
+when it was opened from search results, whose repo object is cached as the
+first answer. Search has its own budget (10 a minute without a token), and the
+lookup count in the sidebar shows only the hourly one. Manifest
 files come from `raw.githubusercontent.com`, which is outside the API limit.
 Responses are cached with ETags, so a repeat visit returns `304` and does not
 count against the limit. A cached answer under a day old is shown at once and
@@ -127,7 +130,14 @@ does it and keeps each app in its own space.
 * **Shelves**: a small curated catalog of known-good apps by category.
 * **Awesome lists**: any `awesome-*` list (awesome-selfhosted, awesome-cli-apps,
   …) is parsed into a browsable shelf, with its section headings as
-  categories. The name of the store comes from this feature.
+  categories. The name of the store comes from this feature. The parser reads
+  plain entries, bold entries and badge entries
+  (`[![Open-Source Software][oss icon]](github link) [Name](website) - text`).
+* **Lists are not apps**: a repo named like a list (`awesome-*`, `*-awesome`,
+  or topic `awesome-list`) opens as a shelf, not an app page. A list of lists
+  (`sindresorhus/awesome`) opens each entry as a list. An app page whose
+  README holds 15 or more repo links and has no install route offers
+  **Browse the list** instead of "no install route".
 * **Search**: GitHub search, sorted by stars, with archived repos hidden.
 * **Paste a link**: any `github.com/owner/repo` URL goes straight to its page.
 
@@ -183,6 +193,7 @@ The store can fetch its own runtimes. If `uv` is missing, it installs uv from
 | Container from README | works | it-tools on a free port, page title checked |
 | Python web app (Streamlit) | works | demo-uber-nyc-pickups sandboxed, health check 200 |
 | Sandbox | works | e2e: rg sees a granted folder, not the real home; GPU visible inside |
+| Awesome lists | works | Awesome-Linux-Software: 780 apps in 112 sections (badge format); sindresorhus/awesome: every entry opens as a list |
 | CLI Studio | works | forms for rg, bat, fzf, uv, httpie, podman, ls fixtures; rg run from the UI |
 | Packaged app | works | AppImage + .deb built; AppImage launched |
 | npm, node-app, cargo, go, container-build, static-site | coded, unit-tested | not run end to end yet |
@@ -190,8 +201,19 @@ The store can fetch its own runtimes. If `uv` is missing, it installs uv from
 | Windows, macOS | coded | not tested |
 | Compose | not built | roadmap |
 
-Tests: `npm test` 18/18 offline; `AAS_E2E=1 npm run test:e2e` 9/9 against
+Tests: `npm test` 22/22 offline; `AAS_E2E=1 npm run test:e2e` 9/9 against
 GitHub.
+
+### GitHub lookups
+
+| Signed in? | Hourly lookups | New app pages an hour | How |
+|---|---|---|---|
+| No | 60 | about 20–30 (2–3 lookups each) | default |
+| GitHub CLI login | 5,000 | about 2,000 | Settings → *Use my GitHub CLI login* (token read from `gh auth token` at start, kept in memory, never saved) |
+| Token | 5,000 | about 2,000 | Settings, or `GITHUB_TOKEN` / `GH_TOKEN` |
+
+Pages opened in the last day load from the cache and cost nothing. The token
+is sent only to `api.github.com`, never with downloads or raw files.
 
 ## Roadmap after the MVP
 

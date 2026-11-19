@@ -45,6 +45,7 @@ export class Library {
 
 export const DEFAULT_SETTINGS = {
   githubToken: '',
+  useGhLogin: false,      // borrow the GitHub CLI's login (read at start, kept in memory only)
   cpuCores: 2,
   sandbox: true,
   awesomeLists: [],      // lists the user added; the catalog brings its own
