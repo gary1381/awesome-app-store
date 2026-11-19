@@ -1,0 +1,78 @@
+{
+  "name": "awesome-app-store",
+  "productName": "Awesome App Store",
+  "version": "0.1.0",
+  "description": "Find, install and use open-source apps from GitHub with one click.",
+  "homepage": "https://github.com/gary1381/awesome-app-store",
+  "type": "module",
+  "main": "src/main/main.js",
+  "bin": {
+    "aas": "src/cli/aas.js"
+  },
+  "license": "MIT",
+  "author": "Gary",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "electron .",
+    "web": "node src/server.js",
+    "cli": "node src/cli/aas.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node --test test/e2e/*.test.js",
+    "dist": "electron-builder --linux AppImage deb",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "dependencies": {
+    "dompurify": "^3.4.18",
+    "extract-zip": "^2.0.1",
+    "marked": "^18.2.1"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.awesomeappstore",
+    "productName": "Awesome App Store",
+    "files": [
+      "src/**",
+      "catalog/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "catalog/**"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "maintainer": "Awesome App Store"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "deb": {
+      "depends": [
+        "libnotify4",
+        "libxtst6",
+        "libnss3"
+      ]
+    }
+  }
+}

@@ -1,0 +1,350 @@
+// Engine facade: every method the UI or the CLI can call, plus one event stream
+// ('event' → { channel: 'job' | 'run', ... }).
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { EventEmitter } from 'node:events';
+import { Paths } from './paths.js';
+import { GitHub, parseRepoRef } from './github.js';
+import { probe } from './probe.js';
+import { planCandidates } from './strategies.js';
+import { describeStep, describeLaunch, validateRecipe } from './recipe.js';
+import { Installer } from './installer.js';
+import { Runner } from './runner.js';
+import { Library, Settings } from './library.js';
+import { detectTools, run } from './tools.js';
+import { trustReport } from './trust.js';
+import { loadCatalog, parseAwesomeList } from './catalog.js';
+import { parseHelp, buildArgv, isMetaOption } from './helpparse.js';
+import { grantsForArgs, sandboxAvailable } from './sandbox.js';
+import { currentPlatform, platformLabel } from './platform.js';
+
+export class Engine extends EventEmitter {
+  constructor({ root } = {}) {
+    super();
+    this.paths = new Paths(root).ensure();
+    this.settings = new Settings(this.paths.settings);
+    this.library = new Library(this.paths.library);
+    this.tools = detectTools(this.paths);
+    this.gh = new GitHub({ cacheDir: this.paths.cache, token: this.#token() });
+    this.installer = new Installer({ paths: this.paths, gh: this.gh, tools: this.tools, settings: this.settings });
+    this.runner = new Runner({ paths: this.paths, tools: this.tools, settings: this.settings });
+    this.runner.on('run', (e) => this.emit('event', { channel: 'run', ...e }));
+    this.jobs = new Map();
+    this.factsCache = new Map();
+  }
+
+  #token() {
+    return this.settings.get().githubToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || null;
+  }
+
+  // --- discovery --------------------------------------------------------------
+
+  status() {
+    const plat = currentPlatform();
+    return {
+      platform: plat,
+      platformLabel: platformLabel(plat),
+      tools: Object.fromEntries(Object.entries(this.tools).map(([k, v]) => [k, Boolean(v)])),
+      sandbox: sandboxAvailable(this.tools) && this.settings.get().sandbox !== false,
+      rate: this.gh.rate,
+      dataDir: this.paths.root,
+      installed: this.library.all().length,
+    };
+  }
+
+  home() {
+    return { catalog: loadCatalog(), awesomeLists: this.settings.get().awesomeLists };
+  }
+
+  async search(query, page = 1) {
+    const ref = parseRepoRef(query);
+    if (ref && /github\.com|^[\w.-]+\/[\w.-]+$/.test(query.trim())) return { direct: ref, items: [] };
+    const res = await this.gh.search(query, { page });
+    return {
+      total: res.total_count,
+      items: res.items.map((r) => ({
+        owner: r.owner.login, repo: r.name, name: r.name, description: r.description || '', stars: r.stargazers_count,
+        language: r.language, topics: r.topics || [], avatar: r.owner.avatar_url, pushedAt: r.pushed_at, license: r.license?.spdx_id || null,
+      })),
+    };
+  }
+
+  async awesomeList(input) {
+    const ref = parseRepoRef(input);
+    if (!ref) throw new Error('Give an awesome list as owner/repo or a GitHub link');
+    const info = await this.gh.repo(ref.owner, ref.repo);
+    let md = null;
+    for (const name of ['README.md', 'readme.md', 'Readme.md', 'README.markdown', 'README']) {
+      md = await this.gh.raw(info.owner.login, info.name, info.default_branch, name);
+      if (md) break;
+    }
+    if (!md) throw new Error('That repo has no README to read a list from');
+    const sections = parseAwesomeList(md, { self: `${info.owner.login}/${info.name}` });
+    return {
+      owner: info.owner.login, repo: info.name, description: info.description, stars: info.stargazers_count,
+      sections, count: sections.reduce((n, s) => n + s.items.length, 0),
+    };
+  }
+
+  async facts(owner, repo, { fresh = false } = {}) {
+    const key = `${owner}/${repo}`.toLowerCase();
+    const hit = this.factsCache.get(key);
+    if (hit && !fresh && Date.now() - hit.fetchedAt < 10 * 60_000) return hit;
+    const f = await probe(this.gh, owner, repo, { fresh });
+    this.factsCache.set(key, f);
+    this.factsCache.set(f.id, f);
+    return f;
+  }
+
+  async details(input) {
+    const ref = parseRepoRef(input);
+    if (!ref) throw new Error(`"${input}" is not a GitHub repo`);
+    const facts = await this.facts(ref.owner, ref.repo);
+    const override = this.#sharedRecipe(facts.id);
+    const candidates = await planCandidates(facts, { gh: this.gh, tools: this.tools, override });
+    const sandbox = sandboxAvailable(this.tools) && this.settings.get().sandbox !== false;
+    return {
+      id: facts.id,
+      owner: facts.owner,
+      repo: facts.repo,
+      ref: facts.ref,
+      info: facts.info,
+      readme: facts.readme,
+      readmeName: facts.readmeName,
+      latestRelease: facts.releases.find((r) => !r.prerelease) || facts.releases[0] || null,
+      installed: this.library.get(facts.id),
+      candidates: candidates.map((c, index) => ({
+        index,
+        strategy: c.strategy, title: c.title, detail: c.detail, confidence: Math.round(c.confidence * 100) / 100,
+        kind: c.kind, needs: c.needs, available: c.available, reason: c.reason, version: c.version,
+        download: c.download, shared: Boolean(c.shared),
+        plan: c.recipe.steps.map(describeStep),
+        then: describeLaunch(c.recipe.launch),
+        trust: trustReport(facts, c, { sandbox }),
+      })),
+      trust: trustReport(facts, candidates[0], { sandbox }),
+      rate: this.gh.rate,
+    };
+  }
+
+  #sharedRecipe(id) {
+    const file = path.join(this.paths.recipes, id.replace('/', '__') + '.json');
+    try {
+      const r = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (validateRecipe(r).length) return null;
+      return { strategy: r.strategy, title: r.title || 'Shared recipe', detail: `from ${path.basename(file)}`, kind: r.launch.kind, needs: [], version: r.version, recipe: r, checksum: r.steps.some((s) => s.sha256) };
+    } catch { return null; }
+  }
+
+  // --- install ----------------------------------------------------------------
+
+  async install(input, candidateIndex = 0) {
+    const ref = parseRepoRef(input);
+    const facts = await this.facts(ref.owner, ref.repo);
+    if (this.jobs.has(facts.id)) throw new Error('Already installing this app');
+    const candidates = await planCandidates(facts, { gh: this.gh, tools: this.tools, override: this.#sharedRecipe(facts.id) });
+    const candidate = candidates[candidateIndex];
+    if (!candidate) throw new Error('No way to install this repo was found');
+    if (!candidate.available) throw new Error(candidate.reason);
+    await this.runner.stopApp(facts.id);
+
+    const controller = new AbortController();
+    const job = { id: facts.id, strategy: candidate.strategy, startedAt: Date.now(), controller };
+    this.jobs.set(facts.id, job);
+    const emit = (e) => this.emit('event', { channel: 'job', appId: facts.id, ...e });
+    emit({ type: 'begin', strategy: candidate.strategy, title: candidate.title });
+    try {
+      const res = await this.installer.install({ facts, candidate, onEvent: emit, signal: controller.signal });
+      const app = this.library.put({
+        id: facts.id,
+        owner: facts.owner,
+        repo: facts.repo,
+        name: res.displayName || displayName(facts, candidate),
+        description: facts.info.description,
+        avatar: facts.info.avatar,
+        htmlUrl: facts.info.htmlUrl,
+        stars: facts.info.stars,
+        strategy: candidate.strategy,
+        strategyTitle: candidate.title,
+        kind: res.launch.kind,
+        version: candidate.version,
+        launch: res.launch,
+        verified: res.verified,
+        sizeBytes: res.sizeBytes,
+        icon: res.icon,
+        installedAt: Date.now(),
+        lastUsedAt: null,
+      });
+      emit({ type: 'done', app });
+      return app;
+    } catch (err) {
+      emit({ type: 'error', message: err.message, log: err.log || '' });
+      throw err;
+    } finally {
+      this.jobs.delete(facts.id);
+    }
+  }
+
+  cancel(id) {
+    this.jobs.get(id.toLowerCase())?.controller.abort();
+  }
+
+  async uninstall(id) {
+    const app = this.library.get(id);
+    if (!app) return false;
+    await this.runner.stopApp(app.id);
+    const ap = this.paths.app(app.id);
+    if (app.launch?.container && (this.tools.podman || this.tools.docker)) {
+      await run([this.tools.podman || this.tools.docker, 'rmi', '-f', app.launch.container.image], { timeoutMs: 60_000 }).catch(() => {});
+    }
+    await fsp.rm(ap.dir, { recursive: true, force: true });
+    await fsp.rm(ap.dir + '.prev', { recursive: true, force: true });
+    this.library.remove(app.id);
+    return true;
+  }
+
+  installedApps() {
+    return this.library.all().map((a) => ({
+      ...a,
+      name: a.name === a.repo && GENERIC_REPO.test(a.name) ? a.owner : a.name,   // installs from before displayName()
+      running: this.runner.list().filter((r) => r.appId === a.id && r.status !== 'exited'),
+    }));
+  }
+
+  async checkUpdate(id) {
+    const app = this.library.get(id);
+    if (!app) return null;
+    const facts = await this.facts(app.owner, app.repo, { fresh: true });
+    const cands = await planCandidates(facts, { gh: this.gh, tools: this.tools, override: this.#sharedRecipe(app.id) });
+    const same = cands.find((c) => c.strategy === app.strategy) || cands[0];
+    return { current: app.version, latest: same?.version || null, update: Boolean(same && same.version && same.version !== app.version) };
+  }
+
+  async exportRecipe(id) {
+    const ap = this.paths.app(id);
+    return JSON.parse(await fsp.readFile(ap.recipe, 'utf8'));
+  }
+
+  async importRecipe(recipe) {
+    const errors = validateRecipe(recipe);
+    if (errors.length) throw new Error(errors.join('; '));
+    const file = path.join(this.paths.recipes, recipe.repo.replace('/', '__') + '.json');
+    await fsp.writeFile(file, JSON.stringify(recipe, null, 2));
+    return { saved: file };
+  }
+
+  // --- launch -----------------------------------------------------------------
+
+  async launch(id) {
+    const app = this.library.get(id);
+    if (!app) throw new Error('Not installed');
+    this.library.update(app.id, { lastUsedAt: Date.now() });
+    if (app.launch.kind === 'cli') return { kind: 'cli', appId: app.id };
+    return this.runner.start(app);
+  }
+
+  stop(runId) { return this.runner.stop(runId); }
+  runs() { return this.runner.list(); }
+  runInfo(runId) { const r = this.runner.get(runId); return r ? { ...this.runner.list().find((x) => x.runId === runId) } : null; }
+  input(runId, text) { return this.runner.writeInput(runId, text); }
+
+  async cliHelp(id, subcommand = [], command = null) {
+    const app = this.library.get(id);
+    if (!app) throw new Error('Not installed');
+    const ap = this.paths.app(app.id);
+    const cmd = command || app.launch.command[0];
+    const exe = path.join(ap.dir, cmd);
+    let text = '';
+    for (const flag of ['--help', '-h', 'help']) {
+      try {
+        const res = await run([exe, ...subcommand, flag], { cwd: ap.home, env: { HOME: ap.home, NO_COLOR: '1', COLUMNS: '120', PAGER: 'cat' }, timeoutMs: 15_000 });
+        text = res.out;
+      } catch (err) {
+        text = err.out || '';        // many tools print help and exit 1/2
+      }
+      if (/-{1,2}\w/.test(text) || /usage/i.test(text)) break;
+    }
+    const schema = parseHelp(text, { command: path.basename(exe) });
+    schema.options = schema.options.filter((o) => !isMetaOption(o));
+    return {
+      appId: app.id, name: app.name, command: cmd, commands: app.launch.commands || [cmd], subcommand, helpText: text.slice(0, 60_000), schema,
+      sandbox: sandboxAvailable(this.tools) && this.settings.get().sandbox !== false && app.sandbox !== false,
+    };
+  }
+
+  // form → argv → run. raw: an argv typed by the user instead of the form.
+  cliRun(id, { schema, values, raw, subcommand = [], command = null }) {
+    const app = this.library.get(id);
+    if (!app) throw new Error('Not installed');
+    const args = raw ? raw : [...subcommand, ...buildArgv(schema, values)];
+    const pathValues = [];
+    if (values) {
+      for (const o of schema.options) if (['path', 'dir'].includes(o.type) && values.options?.[o.long || o.short]) pathValues.push(values.options[o.long || o.short]);
+      schema.positionals.forEach((p, i) => { const v = values.positionals?.[i]; if (['path', 'dir'].includes(p.type) && v) pathValues.push(...[].concat(v)); });
+    }
+    if (raw) pathValues.push(...raw.filter((a) => path.isAbsolute(a)));
+    const grants = grantsForArgs(pathValues);
+    this.library.update(app.id, { lastUsedAt: Date.now() });
+    return this.runner.runCli(app, { args, grants, command });
+  }
+
+  terminalCommand(id) {
+    const app = this.library.get(id);
+    if (!app) throw new Error('Not installed');
+    const ap = this.paths.app(app.id);
+    const bin = ap.bin;
+    if (process.platform === 'win32') return { shell: `set PATH=${bin};%PATH%`, bin };
+    return { shell: `export PATH="${bin}:$PATH"`, bin, command: path.basename(app.launch.command[0]) };
+  }
+
+  async logs(id) {
+    const ap = this.paths.app(id);
+    const parts = [];
+    for (const f of [ap.log, path.join(ap.dir, 'run.log')]) {
+      try { parts.push(`==> ${path.basename(f)}\n` + (await fsp.readFile(f, 'utf8')).slice(-40_000)); } catch { /* none */ }
+    }
+    return parts.join('\n\n');
+  }
+
+  getSettings() {
+    const s = this.settings.get();
+    return { ...s, githubToken: s.githubToken ? '••••' + s.githubToken.slice(-4) : '', hasToken: Boolean(this.#token()), cores: os.availableParallelism?.() || os.cpus().length };
+  }
+
+  setSettings(patch) {
+    const allowed = {};
+    if (typeof patch.githubToken === 'string' && !patch.githubToken.startsWith('••••')) allowed.githubToken = patch.githubToken.trim();
+    if (Number.isInteger(patch.cpuCores) && patch.cpuCores >= 1) allowed.cpuCores = patch.cpuCores;
+    if (typeof patch.sandbox === 'boolean') allowed.sandbox = patch.sandbox;
+    if (Array.isArray(patch.awesomeLists)) allowed.awesomeLists = patch.awesomeLists.filter((x) => parseRepoRef(x)).slice(0, 30);
+    this.settings.set(allowed);
+    if ('githubToken' in allowed) this.gh.token = this.#token();
+    return this.getSettings();
+  }
+
+  setAppOptions(id, { sandbox }) {
+    return this.library.update(id, typeof sandbox === 'boolean' ? { sandbox } : {});
+  }
+
+  async shutdown() {
+    await this.runner.stopAll();
+  }
+}
+
+const GENERIC_REPO = /^(cli|app|apps|core|desktop|server|client|main|src|tool|tools|web|ui|gui)$/i;
+
+// "httpie/cli" should show as "httpie", not "cli".
+function displayName(facts, candidate) {
+  if (!GENERIC_REPO.test(facts.repo)) return facts.repo;
+  const pkg = candidate.recipe.steps.find((s) => s.spec)?.spec?.split(/[=@]/)[0];
+  return pkg && !GENERIC_REPO.test(pkg) ? pkg : facts.owner;
+}
+
+// Methods the UI may call over IPC / HTTP. Anything else is refused.
+export const PUBLIC_METHODS = [
+  'status', 'home', 'search', 'awesomeList', 'details', 'install', 'cancel', 'uninstall', 'installedApps', 'checkUpdate',
+  'exportRecipe', 'importRecipe', 'launch', 'stop', 'runs', 'runInfo', 'input', 'cliHelp', 'cliRun', 'terminalCommand', 'logs',
+  'getSettings', 'setSettings', 'setAppOptions',
+];

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "shelves": [
+    {
+      "id": "start",
+      "title": "Start here",
+      "subtitle": "One of each kind: a command-line tool, a desktop program, a web app",
+      "items": [
+        { "repo": "junegunn/fzf", "blurb": "Fuzzy-find anything in a list" },
+        { "repo": "gchq/CyberChef", "blurb": "Encode, decode, convert and analyse data in your browser" },
+        { "repo": "keepassxreboot/keepassxc", "blurb": "Offline password manager" },
+        { "repo": "yt-dlp/yt-dlp", "blurb": "Download video and audio from many sites" },
+        { "repo": "httpie/cli", "blurb": "A friendly command-line HTTP client" },
+        { "repo": "CorentinTh/it-tools", "blurb": "Handy online tools for developers, offline" },
+        { "repo": "localsend/localsend", "blurb": "Share files to nearby devices" },
+        { "repo": "BurntSushi/ripgrep", "blurb": "Search inside files, very fast" }
+      ]
+    },
+    {
+      "id": "cli",
+      "title": "Command-line power tools",
+      "subtitle": "Use them through a form in CLI Studio, or in a terminal",
+      "items": [
+        { "repo": "sharkdp/bat", "blurb": "cat with colours and line numbers" },
+        { "repo": "sharkdp/fd", "blurb": "Find files by name, simply" },
+        { "repo": "eza-community/eza", "blurb": "A modern ls" },
+        { "repo": "ajeetdsouza/zoxide", "blurb": "Jump to folders you use often" },
+        { "repo": "dandavison/delta", "blurb": "Readable git diffs" },
+        { "repo": "jqlang/jq", "blurb": "Slice and filter JSON" },
+        { "repo": "sharkdp/hyperfine", "blurb": "Benchmark commands" },
+        { "repo": "bootandy/dust", "blurb": "See what takes up disk space" },
+        { "repo": "ImageMagick/ImageMagick", "blurb": "Convert and edit images" },
+        { "repo": "charmbracelet/glow", "blurb": "Read Markdown in the terminal" }
+      ]
+    },
+    {
+      "id": "desktop",
+      "title": "Desktop programs",
+      "subtitle": "Ready-made builds, opened as normal windows",
+      "items": [
+        { "repo": "keepassxreboot/keepassxc", "blurb": "Offline password manager" },
+        { "repo": "localsend/localsend", "blurb": "Share files to nearby devices" },
+        { "repo": "xournalpp/xournalpp", "blurb": "Handwritten notes and PDF annotation" },
+        { "repo": "flameshot-org/flameshot", "blurb": "Screenshots with annotations" },
+        { "repo": "Zettlr/Zettlr", "blurb": "Markdown editor for writing and research" },
+        { "repo": "logseq/logseq", "blurb": "Outliner and knowledge base" },
+        { "repo": "upscayl/upscayl", "blurb": "Enlarge images with AI, on your computer" },
+        { "repo": "neovim/neovim", "blurb": "Extensible text editor" }
+      ]
+    },
+    {
+      "id": "web",
+      "title": "Web apps that run on your computer",
+      "subtitle": "Started on a local port and opened in their own window",
+      "items": [
+        { "repo": "gchq/CyberChef", "blurb": "The cyber Swiss army knife" },
+        { "repo": "CorentinTh/it-tools", "blurb": "Converters, generators and formatters" },
+        { "repo": "louislam/uptime-kuma", "blurb": "Watch whether your sites are up" },
+        { "repo": "usememos/memos", "blurb": "Private notes and memos" },
+        { "repo": "Stirling-Tools/Stirling-PDF", "blurb": "Merge, split and edit PDFs locally" },
+        { "repo": "excalidraw/excalidraw", "blurb": "Hand-drawn style whiteboard" },
+        { "repo": "simonw/datasette", "blurb": "Explore and publish data" },
+        { "repo": "filebrowser/filebrowser", "blurb": "Browse and share files from a web page" }
+      ]
+    },
+    {
+      "id": "dev",
+      "title": "Developer tools",
+      "subtitle": "For people who write code",
+      "items": [
+        { "repo": "jesseduffield/lazygit", "blurb": "Git in a friendly terminal UI" },
+        { "repo": "jesseduffield/lazydocker", "blurb": "Containers in a terminal UI" },
+        { "repo": "cli/cli", "blurb": "GitHub on the command line" },
+        { "repo": "casey/just", "blurb": "Save and run project commands" },
+        { "repo": "astral-sh/uv", "blurb": "Fast Python package manager" },
+        { "repo": "astral-sh/ruff", "blurb": "Fast Python linter and formatter" },
+        { "repo": "helix-editor/helix", "blurb": "Modal text editor" },
+        { "repo": "tldr-pages/tlrc", "blurb": "Short, practical man pages" }
+      ]
+    }
+  ],
+  "awesome": [
+    { "repo": "awesome-selfhosted/awesome-selfhosted", "title": "Self-hosted", "blurb": "Web services you can run yourself" },
+    { "repo": "agarrharr/awesome-cli-apps", "title": "CLI apps", "blurb": "Command-line apps" },
+    { "repo": "rothgar/awesome-tuis", "title": "Terminal UIs", "blurb": "Apps with a terminal user interface" },
+    { "repo": "luong-komorebi/Awesome-Linux-Software", "title": "Linux software", "blurb": "Applications for Linux" },
+    { "repo": "jaywcjlove/awesome-mac", "title": "Mac apps", "blurb": "Applications for macOS" },
+    { "repo": "sindresorhus/awesome", "title": "Awesome lists", "blurb": "The list of lists" }
+  ]
+}
