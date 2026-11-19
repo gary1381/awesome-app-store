@@ -1,0 +1,384 @@
+{
+  "about": "Editor overrides for the curation pipeline (tools/curate/build.js). Keys are app ids (lowercase owner/repo, or app/<slug>).",
+  "forced": {
+    "yt-dlp/yt-dlp": {
+      "kind": "cli",
+      "card": "video-download",
+      "tasks": [
+        "video-download"
+      ]
+    },
+    "gchq/cyberchef": {
+      "kind": "static",
+      "tasks": [
+        "code"
+      ],
+      "why": "a web app (HTML/JS, runs offline) with reviewed agent verbs in catalog/agent-verbs.json"
+    }
+  },
+  "excludeWords": {
+    "pattern": "\\b(vpn|vpns|proxy client|proxy tool|shadowsocks|shadowsocksr|v2ray|v2rayn|xray|sing-box|clash|clashx|mihomo|trojan|wireguard|openvpn|psiphon|tor browser|torbrowser|bitcoin|wallet|monero|ethereum|cryptocurrenc(y|ies)|crypto wallet)\\b",
+    "why": "Simple mode leaves out VPN/proxy clients and cryptocurrency wallets by default: they carry legal and financial risk for the target users. An editor can list a specific app in `include` to bring it back."
+  },
+  "include": [],
+  "exclude": {
+    "yerongai/office-tool": "deploys and activates Microsoft Office; not an open-source office app",
+    "erlang/otp": "a programming language runtime, not an app",
+    "longsoft/uefitool": "a firmware editor; a wrong edit can stop a computer from starting",
+    "zacharee/bifrost": "downloads phone firmware, not videos; for advanced users",
+    "bahattinkoc/ipaverse": "side-loads and re-signs iOS apps",
+    "lincnil/pia": "a web front end deployed on a server, not a desktop app",
+    "alexanderpro/windowtextextractor": "reveals text hidden behind password fields",
+    "deemru/chromium-gost": "a Chromium build for Russian GOST cryptography; niche",
+    "donutbrowser/donutbrowser": "an anti-detect (fingerprint-spoofing) browser",
+    "mzying2001/cefflashbrowser": "runs Adobe Flash, which no longer gets security fixes",
+    "sonarr/sonarr": "a background web service for automated torrent/usenet downloads, not a desktop app",
+    "radarr/radarr": "a background web service for automated torrent/usenet downloads, not a desktop app",
+    "lidarr/lidarr": "a background web service for automated torrent/usenet downloads, not a desktop app",
+    "jackett/jackett": "a background web service for torrent trackers, not a desktop app",
+    "marginal/quicklookvideo": "a Finder Quick Look plug-in, not an app you open",
+    "sbarex/qlmarkdown": "a Finder Quick Look plug-in, not an app you open",
+    "briankendall/proxy-audio-device": "a system audio driver, not an app you open",
+    "ots-downloader/onthespot": "rips music from paid streaming services",
+    "ultimaker/cura": "simple mode keeps two 3D-printer slicers (Bambu Studio, OrcaSlicer) so the draw shelf has room for drawing apps",
+    "prusa3d/prusaslicer": "simple mode keeps two 3D-printer slicers (Bambu Studio, OrcaSlicer) so the draw shelf has room for drawing apps",
+    "crealityofficial/crealityprint": "simple mode keeps two 3D-printer slicers (Bambu Studio, OrcaSlicer) so the draw shelf has room for drawing apps",
+    "runtime-org/runtime": "a browser-automation agent for developers, not an office app",
+    "nikolayit/ratiomaster.net": "fakes upload/download numbers reported to BitTorrent trackers",
+    "governikus/ausweisapp": "works only with German ID cards and residence permits"
+  },
+  "tasks": {
+    "prismlauncher/prismlauncher": [
+      "games"
+    ],
+    "voxelum/x-minecraft-launcher": [
+      "games"
+    ],
+    "modrinth/code": [
+      "games"
+    ],
+    "runelite/launcher": [
+      "games"
+    ],
+    "fedoraqt/mediawriter": [
+      "system"
+    ],
+    "obsproject/obs-studio": [
+      "screen"
+    ],
+    "musescore/musescore": [
+      "audio"
+    ],
+    "laurent22/joplin": [
+      "notes"
+    ],
+    "streetwriters/notesnook": [
+      "notes"
+    ],
+    "cryptomator/cryptomator": [
+      "files"
+    ],
+    "zotero/zotero": [
+      "study"
+    ],
+    "ruffle-rs/ruffle": [
+      "games"
+    ],
+    "jesusha123/qdirstat-macos": [
+      "system"
+    ],
+    "rocq-prover/platform": [
+      "code"
+    ],
+    "pavlobu/deskreen": [
+      "screen"
+    ],
+    "nextai-translator/nextai-translator": [
+      "study"
+    ],
+    "libvips/nip4": [
+      "photo"
+    ],
+    "eibols/ffmpeg_batch": [
+      "video-edit"
+    ],
+    "xiaoyouchr/ghost-downloader-3": [
+      "files"
+    ],
+    "dail8859/notepadnext": [
+      "code",
+      "system"
+    ],
+    "handbrake/handbrake": [
+      "video-edit"
+    ],
+    "mltframework/shotcut": [
+      "video-edit"
+    ],
+    "mifi/lossless-cut": [
+      "video-edit"
+    ],
+    "smplayer-dev/smplayer": [
+      "media"
+    ],
+    "clementine-player/clementine": [
+      "media"
+    ],
+    "app/vlc": [
+      "media"
+    ],
+    "app/audacious": [
+      "media"
+    ],
+    "digimezzo/dopamine": [
+      "media"
+    ],
+    "pdfarranger/pdfarranger": [
+      "pdf"
+    ]
+  },
+  "system": {
+    "about": "Apps a computer may already have. For each OS listed, when no downloadable recipe exists, the platform is a find-system recipe (strategy pinned-system): the store links the installed program and checks it with --version. names: programs looked up on PATH; paths: absolute install places to try (Windows/Mac).",
+    "app/libreoffice": {
+      "label": "LibreOffice",
+      "names": [
+        "soffice",
+        "libreoffice"
+      ],
+      "kind": "gui",
+      "os": {
+        "linux": {},
+        "windows": {
+          "paths": [
+            "C:\\Program Files\\LibreOffice\\program\\soffice.exe"
+          ]
+        }
+      }
+    }
+  },
+  "name_zh": {},
+  "repology": {},
+  "taskRules": {
+    "about": "Per task: extra keywords, and a pattern the app's own name/summary must match (categoryOk: a specific Flathub category is enough).",
+    "photo": {
+      "extra": [
+        "photo editor",
+        "photos",
+        "image viewer",
+        "raw developer",
+        "raw photo",
+        "upscale"
+      ],
+      "require": "photo|image|picture|\\braw\\b|camera|retouch|gallery|照片|图片|修图"
+    },
+    "draw": {
+      "extra": [
+        "pixel art",
+        "animation",
+        "sketch",
+        "cad",
+        "drawing",
+        "painting",
+        "whiteboard"
+      ],
+      "require": "draw|paint|vector|illustrat|\\b3d\\b|design|diagram|sketch|\\bcad\\b|model|pixel|animat|art\\b|graphic|image creation|create images|画|设计|建模"
+    },
+    "video-edit": {
+      "extra": [
+        "video editing",
+        "video editor",
+        "subtitles",
+        "transcode"
+      ],
+      "require": "video|subtitle|film|movie|\\bclip|剪辑|视频|字幕"
+    },
+    "video-download": {
+      "extra": [
+        "video downloader",
+        "youtube downloader",
+        "media downloader",
+        "downloader",
+        "re:\\bdownload\\w*\\b.{0,30}\\b(videos?|audio|media|youtube)\\b|\\b(videos?|media|youtube)\\b.{0,20}\\bdownload"
+      ],
+      "require": "(download\\w*|下载).{0,40}(video|audio|media|youtube|bilibili|twitch|music|playlist|视频|音频)|(video|audio|media|youtube|bilibili|twitch|music|vod|视频|b ?站).{0,40}(download|下载)|yt-dlp|youtube-dl"
+    },
+    "media": {
+      "extra": [
+        "video player",
+        "music player",
+        "media player",
+        "iptv",
+        "media center",
+        "media server"
+      ],
+      "require": "player|music|video|audio|movie|podcast|stream|iptv|\\btv\\b|radio|jellyfin|plex|kodi|播放|音乐|视频"
+    },
+    "audio": {
+      "extra": [
+        "audio",
+        "sound",
+        "music production",
+        "dj",
+        "synthesizer",
+        "voice recorder"
+      ],
+      "require": "audio|sound|music|voice|podcast|\\bdaw\\b|mixer|\\bdj\\b|synth|midi|录音|音频|编曲"
+    },
+    "screen": {
+      "extra": [
+        "screen capture",
+        "screen recording",
+        "screenshots",
+        "screen sharing",
+        "annotate"
+      ],
+      "require": "screen|capture|截图|录屏|\\bobs\\b"
+    },
+    "office": {
+      "extra": [
+        "word processor",
+        "office suite",
+        "slides",
+        "documents"
+      ],
+      "require": "office|word processor|spreadsheet|presentation|slides|document|writer|办公|文档|表格"
+    },
+    "pdf": {
+      "extra": [
+        "e-book",
+        "ebook reader",
+        "comic",
+        "manga",
+        "epub reader",
+        "pdf editor"
+      ],
+      "require": "pdf|e-?books?|epub|comic|manga|kindle|mobi|djvu|电子书|阅读"
+    },
+    "notes": {
+      "extra": [
+        "note taking",
+        "note",
+        "notebook",
+        "notes app",
+        "evernote",
+        "to-do",
+        "todo",
+        "wiki",
+        "zettelkasten",
+        "personal knowledge"
+      ],
+      "require": "note|markdown|journal|outlin|wiki|knowledge|to-?do|笔记|日记|知识"
+    },
+    "passwords": {
+      "extra": [
+        "passwords",
+        "passkeys",
+        "two-factor",
+        "otp",
+        "totp",
+        "keepass"
+      ],
+      "require": "password|passkey|2fa|two-factor|authenticator|\\botp\\b|totp|keepass|密码"
+    },
+    "archive": {
+      "extra": [
+        "archiver",
+        "archive manager",
+        "unarchiver",
+        "file archiver",
+        "decompress",
+        "extract"
+      ],
+      "require": "\\b(zip|7z|7-zip|rar|unzip|unrar|unarchiv\\w*|archiver|archive manager|archive utility|file compression|decompress\\w*)\\b|压缩|解压"
+    },
+    "files": {
+      "extra": [
+        "torrent",
+        "bittorrent",
+        "download manager",
+        "file sharing",
+        "file sync",
+        "cloud storage",
+        "ftp",
+        "sftp",
+        "encryption for your cloud"
+      ],
+      "require": "file|sync|share|sharing|transfer|backup|torrent|download|cloud|ftp|airdrop|\\bnas\\b|文件|同步|备份|传"
+    },
+    "browser": {
+      "extra": [
+        "web browser",
+        "privacy browser"
+      ],
+      "require": "web browser|internet browser|brows(e|ing) the (web|internet)|浏览器|privacy browser|chromium|firefox",
+      "categoryOk": true
+    },
+    "chat": {
+      "extra": [
+        "messaging",
+        "mail client",
+        "email client",
+        "messenger",
+        "irc",
+        "matrix client"
+      ],
+      "require": "chat|messag|e-?mail|\\bmail\\b|call|meet|conferenc|\\birc\\b|matrix|telegram|signal|discord|slack|teams|whatsapp|聊天|邮件|会议",
+      "categoryOk": true
+    },
+    "study": {
+      "extra": [
+        "flashcard",
+        "astronomy",
+        "planetarium",
+        "statistics",
+        "school",
+        "students",
+        "typing tutor",
+        "spaced repetition"
+      ],
+      "require": "learn|education|flashcard|study|school|teach|student|math|science|astronom|planetarium|statistic|geograph|学习|教育",
+      "categoryOk": false
+    },
+    "games": {
+      "extra": [
+        "minecraft",
+        "game launcher",
+        "games",
+        "retro games",
+        "console emulator"
+      ],
+      "require": "game|emulat|minecraft|play|steam|retro|游戏|模拟器",
+      "categoryOk": true
+    },
+    "system": {
+      "extra": [
+        "clipboard manager",
+        "system monitor",
+        "disk usage",
+        "usb",
+        "remote desktop",
+        "window manager",
+        "menu bar",
+        "keyboard",
+        "mouse",
+        "cleaner",
+        "uninstaller",
+        "bootable"
+      ]
+    },
+    "code": {
+      "extra": [
+        "database",
+        "api client",
+        "terminal emulator",
+        "git client",
+        "programming"
+      ],
+      "require": "code|\\bide\\b|editor|program|develop|\\bgit\\b|database|\\bsql|\\bapi\\b|terminal|compiler|debug|编程|代码"
+    }
+  },
+  "minAgeDays": {
+    "days": 365,
+    "why": "Projects whose GitHub repo is younger than a year are left out of simple mode until they have a track record (an editor can list one in `include`)."
+  }
+}

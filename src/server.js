@@ -21,6 +21,7 @@ const STATIC = {
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
 const engine = new Engine();
+engine.agent.watch();
 const clients = new Set();
 engine.on('event', (e) => {
   const data = `data: ${JSON.stringify(e)}\n\n`;

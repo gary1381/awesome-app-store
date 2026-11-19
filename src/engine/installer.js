@@ -25,7 +25,7 @@ export class Installer {
 
   async install({ facts, candidate, onEvent = () => {}, signal }) {
     const recipe = structuredClone(candidate.recipe);
-    const errors = validateRecipe(recipe);
+    const errors = validateRecipe(recipe, { pinned: Boolean(candidate.pinned) });
     if (errors.length) throw new Error('This recipe is not valid: ' + errors.join('; '));
     const ap = this.paths.app(recipe.repo);
     const prev = ap.dir + '.prev';
@@ -96,6 +96,8 @@ export class Installer {
         return this.#findEntry(s, job);
       case 'find-web-root':
         return this.#findWebRoot(job);
+      case 'find-system':
+        return this.#findSystem(s, job);
       case 'uv-tool': {
         const uv = await this.ensureUv(job);
         const args = ['tool', 'install', s.spec, ...(s.python ? ['--python', s.python] : [])];
@@ -150,10 +152,26 @@ export class Installer {
     }
   }
 
-  async download(url, dest, { size, sha256, job, allowHosts } = {}) {
+  // With a known sha256, mirrors from settings are tried first (they may be
+  // closer, e.g. inside China); the hash proves the file is the same, so a
+  // bad or stale mirror only costs time. GitHub (or the original host) is last.
+  async download(url, dest, opts = {}) {
+    const mirrors = opts.sha256 ? (this.settings.get().mirrors || []) : [];
+    const tries = [...mirrors.map((m) => mirrorUrl(m, url)), url];
+    for (const [i, u] of tries.entries()) {
+      try {
+        return await this.#fetchTo(u, dest, { ...opts, original: u === url });
+      } catch (err) {
+        if (i === tries.length - 1 || opts.job?.signal?.aborted) throw err;
+        opts.job?.log(`mirror ${new URL(u).host} failed (${err.message}); trying the next source`);
+      }
+    }
+  }
+
+  async #fetchTo(url, dest, { size, sha256, job, allowHosts, original = true } = {}) {
     const res = await fetch(url, { headers: UA, redirect: 'follow', signal: job?.signal });
     if (!res.ok) throw new Error(`Download failed: HTTP ${res.status} for ${path.basename(dest)}`);
-    if (allowHosts && !allowHosts.test(res.url)) throw new Error(`Download redirected to an unexpected host: ${new URL(res.url).host}`);
+    if (allowHosts && original && !allowHosts.test(res.url)) throw new Error(`Download redirected to an unexpected host: ${new URL(res.url).host}`);
     const total = Number(res.headers.get('content-length')) || size || 0;
     const hash = crypto.createHash('sha256');
     const out = fs.createWriteStream(dest);
@@ -170,9 +188,9 @@ export class Installer {
     const digest = hash.digest('hex');
     if (sha256 && digest !== sha256.toLowerCase()) {
       await fsp.rm(dest, { force: true });
-      throw new Error(`Checksum mismatch for ${path.basename(dest)}: the file is not the one GitHub lists. Nothing was installed.`);
+      throw new Error(`Checksum mismatch for ${path.basename(dest)}: the file is not the one ${original ? 'the source lists' : 'expected (mirror)'}. Nothing was installed.`);
     }
-    job?.log(`downloaded ${path.basename(dest)} ${received} bytes sha256 ${digest}${sha256 ? ' (matches GitHub)' : ''}`);
+    job?.log(`downloaded ${path.basename(dest)} from ${new URL(url).host}, ${received} bytes, sha256 ${digest}${sha256 ? ' (matches)' : ''}`);
     return digest;
   }
 
@@ -283,6 +301,7 @@ export class Installer {
   async #findEntry(s, job) {
     const { ap } = job;
     if (job.launch.command) return;      // AppImage / dmg already decided
+    if (s.entry) return this.#exactEntry(s, job);
     const found = [];
     let gui = false;
     const hint = (s.hint || '').toLowerCase();
@@ -323,6 +342,23 @@ export class Installer {
     job.log(`program: ${job.launch.command[0]} (${kind}); others: ${commands.slice(1).join(', ') || 'none'}`);
   }
 
+  // A pinned recipe names its program: Scoop's shortcut, a cask's .app.
+  async #exactEntry(s, job) {
+    const { ap } = job;
+    const p = path.resolve(ap.pkg, s.entry);
+    if (!p.startsWith(ap.pkg + path.sep)) throw new Error('The program path leaves the app folder');
+    const st = await fsp.stat(p).catch(() => null);
+    if (!st) throw new Error(`The download has no ${s.entry}`);
+    const macApp = st.isDirectory() && p.endsWith('.app');
+    if (st.isFile() && process.platform !== 'win32') {
+      await fsp.chmod(p, 0o755).catch(() => {});
+      await this.#link(p, path.basename(p), job);
+    }
+    const command = [path.relative(ap.dir, p)];
+    job.launch = { ...job.launch, kind: s.kind || job.launch.kind || 'gui', command, commands: command, macApp };
+    job.log(`program: ${command[0]} (${job.launch.kind})`);
+  }
+
   async #findWebRoot(job) {
     const { ap } = job;
     const pages = [];
@@ -339,6 +375,22 @@ export class Installer {
     if (!pages.length) throw new Error('The bundle has no web page in it');
     const page = pages[0].p;
     job.launch = { ...job.launch, kind: 'static', root: path.relative(ap.dir, path.dirname(page)), page: path.basename(page) };
+  }
+
+  // An app the computer already has (LibreOffice from the system's package
+  // manager): link it into the app folder so launching, verbs and the check
+  // work as for any other app. Removing the app removes only the link.
+  async #findSystem(s, job) {
+    const { ap } = job;
+    let found = null;
+    for (const name of s.names) if ((found = which(name))) break;
+    for (const p of s.paths || []) if (!found && fs.existsSync(p)) found = p;
+    if (!found) throw new Error(`${s.label || s.names[0]} is not available on this computer. Install it first (for example from your system's software center), then try again.`);
+    const name = path.basename(found);
+    if (process.platform !== 'win32') await this.#link(found, name, job);
+    const command = process.platform === 'win32' ? [found] : [`bin/${name}`];
+    job.launch = { ...job.launch, kind: s.kind || job.launch.kind || 'gui', command, commands: command, system: true };
+    job.log(`program: ${found} (already on this computer)`);
   }
 
   async #link(target, name, job) {
@@ -379,9 +431,18 @@ export class Installer {
         }
         return { ok: false, check: `${path.basename(exe)} --version / --help`, output: 'The program did not answer', at };
       }
+      if (launch.system) {
+        const exe = path.isAbsolute(launch.command[0]) ? launch.command[0] : path.join(ap.dir, launch.command[0]);
+        const { out } = await run([exe, '--version'], { cwd: ap.home, env: { HOME: ap.home }, timeoutMs: 60_000 });
+        return { ok: true, check: `${path.basename(exe)} --version`, output: firstLine(out), at };
+      }
       if (launch.kind === 'gui') {
         const exe = path.join(ap.dir, launch.command[0]);
         const ok = launch.macApp ? fs.existsSync(exe) : await isProgram(exe);
+        if (ok && !launch.macApp) {
+          const missing = await missingLibraries(exe);
+          if (missing) return { ok: false, check: 'system libraries present', output: missing, at };
+        }
         return { ok, check: 'program present and executable', output: launch.command[0], at };
       }
       if (launch.kind === 'static') {
@@ -471,6 +532,29 @@ export function runtimePath(installer) {
   return dirs.length ? { PATH: dirs.join(path.delimiter) + path.delimiter + process.env.PATH } : {};
 }
 
+// Linux only: an AppImage or binary built for a newer system starts, then
+// dies with "GLIBC_2.38 not found". ldd says so without starting the app.
+// For an AppImage's AppRun script, check the programs in its usr/bin.
+async function missingLibraries(exe) {
+  if (process.platform !== 'linux' || !which('ldd')) return null;
+  let elves = [exe];
+  const head = await fsp.readFile(exe).then((b) => b.subarray(0, 4)).catch(() => Buffer.alloc(0));
+  if (head[0] !== 0x7f) {
+    const bin = path.join(path.dirname(exe), 'usr', 'bin');
+    elves = (await fsp.readdir(bin).catch(() => [])).map((n) => path.join(bin, n)).slice(0, 6);
+  }
+  for (const e of elves) {
+    let out = '';
+    try { out = (await run(['ldd', e], { timeoutMs: 10_000 })).out; } catch (err) { out = err.out || ''; }
+    const bad = out.split('\n').find((l) => /not found/.test(l));
+    if (bad) {
+      const ver = bad.match(/version `([^']+)' not found/);
+      return ver ? `This build needs ${ver[1]}, newer than this computer has` : `Missing library: ${bad.trim().split(/\s/)[0]}`;
+    }
+  }
+  return null;
+}
+
 async function isProgram(p) {
   try {
     if (process.platform === 'win32') return /\.(exe|cmd|bat)$/i.test(p);
@@ -498,4 +582,9 @@ async function findFile(dir, name) {
 
 function firstLine(s) {
   return String(s).split('\n').map((l) => l.trim()).find(Boolean)?.slice(0, 160) || '';
+}
+
+// https://mirror.example/aas + https://github.com/o/r/… → https://mirror.example/aas/github.com/o/r/…
+export function mirrorUrl(base, url) {
+  return String(base).replace(/\/+$/, '') + '/' + String(url).replace(/^https?:\/\//, '');
 }

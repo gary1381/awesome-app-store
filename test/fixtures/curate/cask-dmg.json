@@ -1,0 +1,15 @@
+{
+  "token": "paint-example",
+  "name": ["Paint Example"],
+  "desc": "Painting program (test fixture shaped like a Homebrew cask)",
+  "homepage": "https://paint.example.org/",
+  "url": "https://download.example.org/paint/1.4.2/paint-1.4.2-arm64.dmg",
+  "version": "1.4.2,20251001",
+  "sha256": "3a5b7c9d1e3f5a7b9c1d3e5f7a9b4f7a1c3b9e2d8a6f0b5c7d9e1a3b5c7d9e1f",
+  "artifacts": [{ "app": ["Paint Example.app"] }, { "zap": [{ "trash": ["~/Library/Preferences/org.example.paint.plist"] }] }],
+  "depends_on": { "macos": { ">=": ["12"] } },
+  "variations": {
+    "sequoia": { "url": "https://download.example.org/paint/1.4.2/paint-1.4.2-x86_64.dmg", "sha256": "5c7d9e1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b4f7a1c3b9e2d8a6f0b" },
+    "x86_64_linux": { "url": "https://download.example.org/paint/1.4.2/paint.AppImage" }
+  }
+}

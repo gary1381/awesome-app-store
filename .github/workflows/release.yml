@@ -1,0 +1,178 @@
+# Builds Awesome App Store for Windows, macOS and Linux and publishes the
+# installers plus the self-update feed (latest*.yml) to GitHub Releases.
+#
+#   git tag v0.2.0 && git push origin v0.2.0   → draft release with all installers
+#   Actions → Release → Run workflow           → test build, no release (files under the run's artifacts)
+#
+# Signing is optional: each step signs only when its secrets are set, otherwise
+# the build is unsigned and the log shows a warning. Secrets used (all optional):
+#   Windows, Azure Trusted Signing: AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET,
+#                                   AZURE_SIGN_ENDPOINT, AZURE_SIGN_ACCOUNT, AZURE_SIGN_PROFILE, AZURE_SIGN_PUBLISHER
+#   Windows, certificate file:      WIN_CSC_LINK (base64 .pfx), WIN_CSC_KEY_PASSWORD
+#   macOS signing:                  MAC_CSC_LINK (base64 .p12 "Developer ID Application"), MAC_CSC_KEY_PASSWORD
+#   macOS notarization (either):    APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#                                   or APPLE_API_KEY_P8 (text of the .p8 file), APPLE_API_KEY_ID, APPLE_API_ISSUER
+#   GITHUB_TOKEN is GitHub's built-in token; nothing to set up.
+# See docs/RELEASE.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    # One draft release before the three builds start, so they don't race to create it.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the tag matches package.json
+        shell: bash
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if [ "$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $v. Run npm version first."
+            exit 1
+          fi
+      - name: Create the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --draft --title "Awesome App Store $GITHUB_REF_NAME" --generate-notes --verify-tag
+
+  build:
+    needs: draft
+    if: ${{ !cancelled() && (needs.draft.result == 'success' || needs.draft.result == 'skipped') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # No secrets in the environment yet: dependency install scripts never see them.
+      - name: Install
+        run: npm ci
+
+      # The tests have only been run on Linux so far; on Windows/macOS a failure shows as a
+      # warning instead of blocking the release. Make them blocking once they pass there.
+      - name: Test
+        run: npm test
+        continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
+
+      - name: Build, sign when possible, publish on a tag
+        shell: bash
+        env:
+          PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          S_AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          S_AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          S_AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          S_AZURE_SIGN_ENDPOINT: ${{ secrets.AZURE_SIGN_ENDPOINT }}
+          S_AZURE_SIGN_ACCOUNT: ${{ secrets.AZURE_SIGN_ACCOUNT }}
+          S_AZURE_SIGN_PROFILE: ${{ secrets.AZURE_SIGN_PROFILE }}
+          S_AZURE_SIGN_PUBLISHER: ${{ secrets.AZURE_SIGN_PUBLISHER }}
+          S_WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          S_WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          S_MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          S_MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          S_APPLE_ID: ${{ secrets.APPLE_ID }}
+          S_APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          S_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          S_APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          S_APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          S_APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          # Overrides go into this checkout's package.json only (never committed).
+          set_build() {
+            node - "$1" <<'JS'
+          const fs = require('fs');
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const patch = JSON.parse(process.argv[2]);
+          for (const [key, value] of Object.entries(patch)) p.build[key] = { ...(p.build[key] || {}), ...value };
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          JS
+          }
+
+          case "$RUNNER_OS" in
+            Windows)
+              target=--win
+              if [ -n "$S_AZURE_CLIENT_SECRET" ]; then
+                export AZURE_TENANT_ID="$S_AZURE_TENANT_ID" AZURE_CLIENT_ID="$S_AZURE_CLIENT_ID" AZURE_CLIENT_SECRET="$S_AZURE_CLIENT_SECRET"
+                set_build "$(node -e 'console.log(JSON.stringify({ win: { azureSignOptions: {
+                  publisherName: process.env.S_AZURE_SIGN_PUBLISHER,
+                  endpoint: process.env.S_AZURE_SIGN_ENDPOINT,
+                  codeSigningAccountName: process.env.S_AZURE_SIGN_ACCOUNT,
+                  certificateProfileName: process.env.S_AZURE_SIGN_PROFILE } } }))')"
+                echo "Windows: signing with Azure Trusted Signing"
+              elif [ -n "$S_WIN_CSC_LINK" ]; then
+                export WIN_CSC_LINK="$S_WIN_CSC_LINK" WIN_CSC_KEY_PASSWORD="$S_WIN_CSC_KEY_PASSWORD"
+                echo "Windows: signing with the WIN_CSC_LINK certificate"
+              else
+                echo "::warning::Windows installer is NOT signed. SmartScreen will warn users. See docs/RELEASE.md."
+              fi
+              ;;
+            macOS)
+              target=--mac
+              if [ -n "$S_MAC_CSC_LINK" ]; then
+                export CSC_LINK="$S_MAC_CSC_LINK" CSC_KEY_PASSWORD="$S_MAC_CSC_KEY_PASSWORD"
+                if [ -n "$S_APPLE_API_KEY_P8" ]; then
+                  printf '%s\n' "$S_APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+                  export APPLE_API_KEY="$RUNNER_TEMP/AuthKey.p8" APPLE_API_KEY_ID="$S_APPLE_API_KEY_ID" APPLE_API_ISSUER="$S_APPLE_API_ISSUER"
+                  echo "macOS: signing and notarizing (App Store Connect API key)"
+                elif [ -n "$S_APPLE_ID" ]; then
+                  export APPLE_ID="$S_APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$S_APPLE_APP_SPECIFIC_PASSWORD" APPLE_TEAM_ID="$S_APPLE_TEAM_ID"
+                  echo "macOS: signing and notarizing (Apple ID)"
+                else
+                  echo "::warning::macOS app is signed but NOT notarized. Gatekeeper will block it. See docs/RELEASE.md."
+                fi
+              else
+                # Ad-hoc signature so it can at least open on Apple Silicon (right-click → Open).
+                # Unsigned Macs cannot self-update.
+                export CSC_IDENTITY_AUTO_DISCOVERY=false
+                set_build '{"mac":{"identity":"-","hardenedRuntime":false,"notarize":false}}'
+                echo "::warning::macOS app is NOT signed or notarized (ad-hoc only). Gatekeeper will block it and it cannot self-update. See docs/RELEASE.md."
+              fi
+              ;;
+            Linux)
+              target=--linux
+              ;;
+          esac
+
+          npx electron-builder "$target" --publish "$PUBLISH"
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Keep the files of a test build
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: awesome-app-store-${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/latest*.yml
+            dist/*.blockmap
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "about": "Verbs AI agents can call, per catalog app (format: docs/CATALOG_FORMAT.md, 'agent'). A person reviews every entry. tools/curate/build.js merges them into the signed catalog; tools/agent-check runs each verb's check every night.",
+  "apps": {
+    "yt-dlp/yt-dlp": {
+      "verbs": [
+        {
+          "name": "video_info",
+          "summary": "Facts about a video or audio page (title, length, uploader, date, size) without downloading it",
+          "summary_zh": "查看视频的信息（标题、时长、作者、日期、大小），不下载",
+          "exec": "@launch",
+          "args": ["--skip-download", "--no-playlist", "--no-warnings", "-O", "%(.{id,title,uploader,channel,duration,upload_date,view_count,like_count,webpage_url,extractor,resolution,filesize_approx,description})j", "--", "{url}"],
+          "input": { "url": { "type": "string", "format": "uri", "description": "Address of the page with the video" } },
+          "required": ["url"],
+          "output": "json",
+          "safety": "network",
+          "network": true,
+          "timeoutSec": 120,
+          "check": { "input": { "url": "https://commons.wikimedia.org/wiki/File:Example.ogg" }, "expect": { "stdout": "\"title\": \"Example\"" } }
+        },
+        {
+          "name": "download_video",
+          "summary": "Download a video, or only its sound, into the AI workspace",
+          "summary_zh": "把视频（或只要声音）下载到 AI 工作区",
+          "exec": "@launch",
+          "args": [
+            "--no-playlist", "--no-warnings", "--no-progress", "-P", "{out}", "-o", "%(title).80s [%(id)s].%(ext)s",
+            { "if": "audio_only", "args": ["-f", "bestaudio/best"] },
+            { "if": "max_height", "args": ["-S", "res:{max_height}"] },
+            "--print", "after_move:filepath", "--", "{url}"
+          ],
+          "input": {
+            "url": { "type": "string", "format": "uri", "description": "Address of the page with the video" },
+            "audio_only": { "type": "boolean", "description": "Only the sound, in the format the site has" },
+            "max_height": { "type": "integer", "minimum": 144, "maximum": 4320, "description": "Largest picture height, e.g. 720" }
+          },
+          "required": ["url"],
+          "output": "files",
+          "expect": { "files": 1 },
+          "safety": "network",
+          "network": true,
+          "timeoutSec": 1800,
+          "check": { "input": { "url": "https://commons.wikimedia.org/wiki/File:Example.ogg", "audio_only": true }, "expect": { "files": 1, "kind": "ogg" } }
+        }
+      ]
+    },
+    "gchq/cyberchef": {
+      "verbs": [
+        {
+          "name": "open_recipe",
+          "way": "url",
+          "summary": "Open CyberChef on this computer with a recipe and input filled in: to show the user, or to drive with a browser",
+          "summary_zh": "在本机打开 CyberChef，并填好操作步骤和输入",
+          "url": "#recipe={recipe|uri}&input={input|base64|uri}",
+          "input": {
+            "recipe": { "type": "string", "description": "Operations in CyberChef's URL form, e.g. To_Base64('A-Za-z0-9+/=') or From_Hex('Auto')" },
+            "input": { "type": "string", "description": "The text to work on" },
+            "show": { "type": "boolean", "description": "Also open it in the user's browser" }
+          },
+          "required": ["recipe", "input"],
+          "safety": "opens-window",
+          "check": { "input": { "recipe": "To_Base64('A-Za-z0-9+/=')", "input": "hello" }, "expect": { "page": "CyberChef" } }
+        }
+      ]
+    },
+    "keepassxreboot/keepassxc": {
+      "sensitive": true,
+      "why_sensitive": "A password manager. Agents get only verbs that never open a password database, and each is off until the user turns it on.",
+      "verbs": [
+        {
+          "name": "generate_password",
+          "summary": "Make a new random password. Opens no password database",
+          "summary_zh": "生成一个新的随机密码（不打开任何密码库）",
+          "exec": "@launch",
+          "args": ["cli", "generate", "-L", "{length}", "-l", "-U", "-n", { "if": "symbols", "args": ["-s"] }, { "if": "exclude_similar", "args": ["--exclude-similar"] }],
+          "os": {
+            "windows": { "exec": "keepassxc-cli", "args": ["generate", "-L", "{length}", "-l", "-U", "-n", { "if": "symbols", "args": ["-s"] }, { "if": "exclude_similar", "args": ["--exclude-similar"] }] },
+            "mac": { "exec": "keepassxc-cli", "args": ["generate", "-L", "{length}", "-l", "-U", "-n", { "if": "symbols", "args": ["-s"] }, { "if": "exclude_similar", "args": ["--exclude-similar"] }] }
+          },
+          "input": {
+            "length": { "type": "integer", "minimum": 8, "maximum": 128, "default": 24, "description": "Number of characters" },
+            "symbols": { "type": "boolean", "default": true, "description": "Include symbols such as !#%" },
+            "exclude_similar": { "type": "boolean", "default": false, "description": "Leave out look-alikes such as 0/O and l/1" }
+          },
+          "output": "text",
+          "safety": "read-only",
+          "timeoutSec": 20,
+          "check": { "input": { "length": 32 }, "expect": { "stdout": "^\\S{32}\\s*$" } }
+        },
+        {
+          "name": "generate_passphrase",
+          "summary": "Make a passphrase of random words, easier to type and remember. Opens no password database",
+          "summary_zh": "生成由随机单词组成的密码短语（不打开任何密码库）",
+          "exec": "@launch",
+          "args": ["cli", "diceware", "-W", "{words}"],
+          "os": {
+            "windows": { "exec": "keepassxc-cli", "args": ["diceware", "-W", "{words}"] },
+            "mac": { "exec": "keepassxc-cli", "args": ["diceware", "-W", "{words}"] }
+          },
+          "input": { "words": { "type": "integer", "minimum": 4, "maximum": 20, "default": 7, "description": "Number of words" } },
+          "output": "text",
+          "safety": "read-only",
+          "timeoutSec": 20,
+          "check": { "input": { "words": 6 }, "expect": { "stdout": "^(\\S+ ){5}\\S+\\s*$" } }
+        }
+      ]
+    },
+    "app/libreoffice": {
+      "verbs": [
+        {
+          "name": "convert_document",
+          "summary": "Convert a document, spreadsheet or slide deck to another format (pdf, docx, odt, xlsx, pptx, html, txt…), with no window",
+          "summary_zh": "把文档、表格或幻灯片转换成其他格式（pdf、docx、xlsx 等），不打开窗口",
+          "exec": "@launch",
+          "args": ["--headless", "--norestore", "-env:UserInstallation={profile_url}", "--convert-to", "{to}", "--outdir", "{out}", "{file}"],
+          "input": {
+            "file": { "type": "string", "format": "file", "description": "The document to convert" },
+            "to": { "type": "string", "enum": ["pdf", "docx", "doc", "odt", "rtf", "txt", "html", "xlsx", "xls", "ods", "csv", "pptx", "ppt", "odp", "png", "svg"], "description": "Format to convert to" }
+          },
+          "required": ["file", "to"],
+          "output": "files",
+          "expect": { "files": 1, "ext": "{to}" },
+          "safety": "creates-files",
+          "timeoutSec": 180,
+          "check": { "input": { "file": "@fixture/hello.txt", "to": "pdf" }, "expect": { "files": 1, "kind": "pdf" } }
+        }
+      ]
+    }
+  }
+}

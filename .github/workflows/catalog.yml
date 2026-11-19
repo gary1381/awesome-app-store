@@ -1,0 +1,145 @@
+# Nightly curated catalog: build → verify installs on Linux, Windows and Mac →
+# merge the results, sign, publish.
+#
+# Not run yet (the repo is not public). Secrets it needs:
+#   CATALOG_SIGNING_KEY   Ed25519 private key (PKCS8 PEM) matching catalog/catalog-key.pub.pem
+#   CURATE_GITHUB_TOKEN   optional; a token with a larger API budget than the workflow's own
+# Repository variable CATALOG_RELEASE=true (or the manual "release" input) also
+# uploads curated.json + .sig to a release tagged "catalog".
+name: Curated catalog
+
+on:
+  schedule:
+    - cron: '23 2 * * *'      # every night, 02:23 UTC
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Upload to the "catalog" release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curated-catalog
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CURATE_CACHE: ${{ runner.temp }}/curate-cache
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      # the pipeline needs no Electron; skip its postinstall download
+      - run: npm ci --omit=dev --ignore-scripts
+      # raw responses (Flathub, Repology, GitHub ETags) from earlier nights
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/curate-cache
+          key: curate-${{ github.run_id }}
+          restore-keys: curate-
+      - name: Build catalog/curated.json (unsigned)
+        env:
+          GITHUB_TOKEN: ${{ secrets.CURATE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+        run: node tools/curate/build.js --no-sign
+      - run: cp "$CURATE_CACHE/report/build-report.json" catalog/build-report.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: catalog-unsigned
+          path: |
+            catalog/curated.json
+            catalog/build-report.json
+          retention-days: 14
+
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts
+      - uses: actions/download-artifact@v7
+        with:
+          name: catalog-unsigned
+          path: catalog
+      # installs go to a temporary AAS_HOME and are deleted one by one
+      - name: Install every pinned recipe for this OS
+        shell: bash
+        run: node tools/curate/verify.js --no-apply --results "verify-${{ runner.os }}.json" --max-mb 600 --max-total-gb 25
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verify-${{ runner.os }}
+          path: verify-${{ runner.os }}.json
+          retention-days: 14
+
+  publish:
+    needs: [build, verify]
+    # publish what we have even when one OS's verify job failed
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: catalog-unsigned
+          path: catalog
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: verify-*
+          path: verify
+          merge-multiple: true
+      - name: Merge verification results and sign
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+        run: |
+          shopt -s nullglob
+          node tools/curate/merge.js verify/*.json
+      - name: Check the signature
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import { verifyCatalog } from './tools/curate/sign.js';
+            const ok = verifyCatalog(fs.readFileSync('catalog/curated.json'), fs.readFileSync('catalog/curated.json.sig', 'utf8'), fs.readFileSync('catalog/catalog-key.pub.pem', 'utf8'));
+            if (!ok) { console.error('signature does not verify'); process.exit(1); }
+            console.log('signature ok');"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: curated-catalog
+          path: |
+            catalog/curated.json
+            catalog/curated.json.sig
+            catalog/catalog-key.pub.pem
+            catalog/build-report.json
+            verify/*.json
+          retention-days: 30
+      - name: Upload to the "catalog" release
+        if: ${{ inputs.release || vars.CATALOG_RELEASE == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view catalog >/dev/null 2>&1 || gh release create catalog --title "Curated catalog" --notes "Nightly signed catalog for simple mode." --prerelease
+          gh release upload catalog catalog/curated.json catalog/curated.json.sig --clobber

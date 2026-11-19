@@ -1,0 +1,9 @@
+{
+    "version": "2025.10.22",
+    "description": "A single-file tool (test fixture).",
+    "homepage": "https://github.com/example/tool",
+    "license": "Unlicense",
+    "url": "https://github.com/example/tool/releases/download/2025.10.22/tool.exe",
+    "hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "bin": "tool.exe"
+}

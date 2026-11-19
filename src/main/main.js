@@ -7,12 +7,21 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Engine, PUBLIC_METHODS } from '../engine/index.js';
 import { which } from '../engine/tools.js';
+import { startUpdater, checkForUpdates, quitAndInstall, updateStatus } from './updater.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
 const ICON = path.join(ROOT, 'build', 'icon.png');
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// `<app> --aas-mcp`: only the MCP server for AI agents (stdin/stdout), no
+// window and no single-instance lock. An AppImage mounts at a new path on each
+// start, so agents are given the AppImage itself (connectInfo in agent-hub.js).
+const MCP_MODE = process.argv.includes('--aas-mcp');
+
+if (MCP_MODE) {
+  app.dock?.hide();
+  import('../mcp/server.js').then((m) => m.serve()).then(() => app.exit(0), (err) => { console.error(err); app.exit(1); });
+} else if (!app.requestSingleInstanceLock()) app.quit();
 
 let engine;
 let mainWindow;
@@ -132,7 +141,15 @@ const NATIVE = {
     const ext = path.extname(file) === '.svg' ? 'svg+xml' : 'png';
     return `data:image/${ext};base64,${fs.readFileSync(file).toString('base64')}`;
   },
+  // Self-update (src/main/updater.js); harmless no-ops when updates are off.
+  checkForUpdates: () => checkForUpdates(),
+  updateStatus: () => updateStatus(),
+  quitAndInstall: () => quitAndInstall(),
 };
+
+function sendToStore(e) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('aas:event', e);
+}
 
 function wireIpc() {
   ipcMain.handle('aas:invoke', async (_e, method, args) => {
@@ -143,9 +160,7 @@ function wireIpc() {
     if (!Object.hasOwn(NATIVE, method)) throw new Error(`Unknown native method ${method}`);
     return NATIVE[method](...(args || []));
   });
-  engine.on('event', (e) => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('aas:event', e);
-  });
+  engine.on('event', sendToStore);
 }
 
 function buildMenu() {
@@ -185,12 +200,22 @@ async function runShots(win) {
 }
 
 app.whenReady().then(() => {
+  if (MCP_MODE) return;
   if (process.platform === 'darwin' && fs.existsSync(ICON)) app.dock?.setIcon(nativeImage.createFromPath(ICON));
   engine = new Engine();
+  engine.agent.watch();
   wireIpc();
   buildMenu();
   createMainWindow();
   app.on('activate', () => { if (!mainWindow) createMainWindow(); });
+  // Packaged builds only, never in screenshot mode; offline or no release is fine.
+  if (app.isPackaged && !process.env.AAS_SHOT) {
+    startUpdater({
+      send: sendToStore,
+      // Before restarting into a new version, stop running apps cleanly, then let quit go straight through.
+      beforeInstall: async () => { await engine.shutdown().catch(() => {}); quitting = true; },
+    }).catch((err) => console.log(`[updater] not started: ${err.message}`));
+  }
 });
 
 app.on('second-instance', () => {

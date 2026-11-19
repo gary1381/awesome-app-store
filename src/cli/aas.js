@@ -14,10 +14,22 @@ const HELP = `aas: Awesome App Store from the command line
   aas awesome <owner/repo>       read an awesome list
   aas status                     platform, tools, rate limit
 
+For AI agents (the same verbs the MCP server offers):
+  aas mcp                        MCP server on stdin/stdout, for Claude Code, Codex, Cursor…
+  aas find <words>               apps for a task, e.g. aas find convert docx to pdf
+  aas tools <app> [words]        what an app can do, with each verb's input
+  aas do <app> <verb> [k=v …]    run a verb; or: aas do <app> <verb> --json '{"k":"v"}'
+  aas agent                      agent settings, waiting requests, recent activity
+  aas agent allow <request-id>   approve what an agent asked for (deny: aas agent deny <id>)
+  aas agent enable <app> <verb>  turn on a verb in a sensitive app (disable: aas agent disable …)
+  aas agent connect              how to add the store to Claude Code, Codex and others
+  aas agent skill                print a SKILL.md for agents that use a terminal instead of MCP
+
 Data lives in AAS_HOME (default ~/.local/share/awesome-app-store).`;
 
 const [cmd, ...rest] = process.argv.slice(2);
 const engine = new Engine();
+const hub = engine.agent;
 const json = process.env.AAS_JSON === '1';
 
 function out(obj) {
@@ -91,8 +103,75 @@ async function main() {
       for (const s of l.sections.slice(0, 12)) console.log(`  ${s.title} (${s.items.length}): ${s.items.slice(0, 4).map((i) => i.owner + '/' + i.repo).join(', ')}`);
       return;
     }
+    case 'mcp': {
+      const { serve } = await import('../mcp/server.js');
+      return serve({ engine });
+    }
+    case 'find':
+      return print(hub.find(rest.join(' ')));
+    case 'tools':
+      return print(hub.tools(rest[0], rest.slice(1).join(' ')));
+    case 'do': {
+      const [id, verb, ...kv] = rest;
+      const input = kv[0] === '--json' ? JSON.parse(kv[1] || '{}') : Object.fromEntries(kv.map((x) => {
+        const i = x.indexOf('=');
+        if (i < 1) throw new Error(`Expected key=value, got "${x}"`);
+        const v = x.slice(i + 1);
+        return [x.slice(0, i), /^(true|false)$/.test(v) ? v === 'true' : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v];
+      }));
+      const r = await hub.run(id, verb, input, { client: process.env.AAS_CLIENT || 'aas do' });
+      print(r);
+      await engine.shutdown();
+      process.exitCode = r.ok ? 0 : 2;
+      return;
+    }
+    case 'agent':
+      return agentCommand(rest);
     default:
       console.log(HELP);
+  }
+}
+
+function print(obj) {
+  console.log(JSON.stringify(obj, null, 2));
+}
+
+async function agentCommand([sub, ...args]) {
+  switch (sub) {
+    case undefined:
+    case 'status': {
+      const s = hub.status();
+      if (json) return print(s);
+      console.log(`AI agents: ${s.enabled ? 'on' : 'off'}   workspace: ${s.workspace}   installs: ${s.install}   sandbox: ${s.sandbox ? 'yes' : 'no'}`);
+      for (const a of s.sensitiveApps) console.log(`  ${a.name}: ${a.verbs.map((v) => `${v.name} ${v.on ? 'on' : 'off'}`).join(', ')}`);
+      if (s.requests.length) console.log('\nWaiting for you:');
+      for (const r of s.requests) console.log(`  ${r.id}  ${r.client} wants to ${r.kind} ${r.appName}   → aas agent allow ${r.id}`);
+      if (s.activity.length) console.log('\nRecent:');
+      for (const a of s.activity.slice(0, 15)) console.log(`  ${new Date(a.at).toLocaleString()}  ${a.client}  ${a.app} ${a.verb}  ${a.ok ? 'ok' : 'failed' + (a.error ? ': ' + a.error : '')}`);
+      return;
+    }
+    case 'allow':
+    case 'deny':
+      return print(hub.answer(args[0], sub === 'allow'));
+    case 'enable':
+    case 'disable':
+      hub.setSettings({ allow: { app: args[0], verb: args[1], on: sub === 'enable' } });
+      return console.log(`${args[1]} is now ${sub === 'enable' ? 'on' : 'off'} for agents`);
+    case 'set': {
+      const patch = Object.fromEntries(args.map((x) => x.split('=')).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : v]));
+      return print(hub.setSettings(patch));
+    }
+    case 'connect': {
+      const c = hub.status().connect;
+      console.log(`Claude Code:\n  ${c.claudeCode}\n\nCodex (~/.codex/config.toml):\n${c.codex.replace(/^/gm, '  ')}\n\nCursor, Claude Desktop and others (JSON):\n${c.json.replace(/^/gm, '  ')}`);
+      return;
+    }
+    case 'skill': {
+      const { skillMarkdown } = await import('../engine/agent-skill.js');
+      return process.stdout.write(skillMarkdown(hub));
+    }
+    default:
+      throw new Error(`Unknown: aas agent ${sub}. See aas help.`);
   }
 }
 

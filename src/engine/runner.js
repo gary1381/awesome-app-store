@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { bwrapArgs, sandboxAvailable } from './sandbox.js';
 import { venvPython } from './installer.js';
+import { politeCommand } from './tools.js';
 
 const URL_IN_OUTPUT = /https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1?\])(?::(\d{2,5}))?[^\s'"<>)]*/;
 
@@ -69,6 +70,7 @@ export class Runner extends EventEmitter {
       if (i > 0) return c;
       if (c === 'python') return venvPython(ap);
       if (c === 'npm') return this.tools.npm || 'npm';
+      if (path.isAbsolute(c)) return c;          // an app already on the computer (find-system, Windows)
       return path.join(ap.dir, c);
     });
   }
@@ -128,7 +130,7 @@ export class Runner extends EventEmitter {
   async start(app, { args = [], grants = [], subcommand = [] } = {}) {
     const launch = app.launch;
     if (launch.kind === 'cli') return this.runCli(app, { args: [...subcommand, ...args], grants });
-    if (launch.kind === 'gui') return this.#startGui(app);
+    if (launch.kind === 'gui') return this.#startGui(app, args);
     if (launch.kind === 'static') return this.#startStatic(app);
     if (launch.kind === 'web') return launch.container ? this.#startContainer(app) : this.#startWebProcess(app);
     throw new Error(`Don't know how to start a ${launch.kind} app`);
@@ -145,6 +147,61 @@ export class Runner extends EventEmitter {
     return publicRun(run);
   }
 
+  // One agent verb: run to the end and hand back stdout and stderr apart.
+  // cwd is the run's folder in the AI workspace; grants are the only other
+  // folders the app can see. network: false cuts the app off the internet.
+  capture(app, { args = [], command, grants = [], cwd, env = {}, network = false, timeoutMs = 120_000, maxBytes = 8_000_000, signal } = {}) {
+    const run = this.#new(app, 'agent');
+    const ap = this.paths.app(app.id);
+    let argv = this.#argv(app, [command || app.launch.command[0], ...args]);
+    run.argv = [path.basename(argv[0]), ...args];
+    const sandbox = this.#useSandbox(app);
+    const pathDirs = [ap.bin, this.tools.node && path.dirname(this.tools.node)].filter(Boolean);
+    const baseEnv = { ...process.env, ...app.launch.env, ...env, PATH: pathDirs.join(path.delimiter) + path.delimiter + process.env.PATH, COLUMNS: '120', NO_COLOR: '1', PAGER: 'cat' };
+    if (sandbox) {
+      argv = [...bwrapArgs({
+        bwrap: this.tools.bwrap, appDir: ap.dir, homeDir: ap.home, runtimeDirs: this.#runtimeDirs(),
+        grants, network, gpu: false, cwd, env: { PATH: baseEnv.PATH, NO_COLOR: '1' },
+      }), ...argv];
+      run.sandboxed = true;
+    } else {
+      baseEnv.HOME = ap.home;
+    }
+    argv = politeCommand(argv[0], argv.slice(1), { cores: this.settings.get().cpuCores ?? 2, tools: this.tools });
+    run.status = 'running';
+    this.#emit(run, 'start', { argv: run.argv, sandboxed: run.sandboxed, agent: true });
+    const t0 = Date.now();
+    return new Promise((resolve) => {
+      const child = spawn(argv[0], argv.slice(1), { cwd: sandbox ? undefined : cwd, env: baseEnv, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+      run.child = child;
+      run.pid = child.pid;
+      const out = { stdout: [], stderr: [], n: { stdout: 0, stderr: 0 }, cut: false };
+      const keep = (which) => (b) => {
+        if (out.n[which] >= maxBytes) { out.cut = true; return; }
+        out[which].push(b);
+        out.n[which] += b.length;
+        if (which === 'stderr') this.#out(run, b.toString());
+      };
+      child.stdout.on('data', keep('stdout'));
+      child.stderr.on('data', keep('stderr'));
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
+      const onAbort = () => child.kill('SIGTERM');
+      signal?.addEventListener('abort', onAbort, { once: true });
+      const done = (code, sig, error) => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+        this.#finish(run, code, sig);
+        resolve({
+          code, signal: sig || null, error: error || null, timedOut, truncated: out.cut, sandboxed: run.sandboxed, ms: Date.now() - t0,
+          stdout: Buffer.concat(out.stdout).toString('utf8'), stderr: Buffer.concat(out.stderr).toString('utf8'),
+        });
+      };
+      child.on('error', (err) => done(-1, null, err.message));
+      child.on('close', (code, sig) => done(code ?? (sig ? 128 : -1), sig));
+    });
+  }
+
   writeInput(runId, text) {
     const run = this.runs.get(runId);
     if (!run?.child?.stdin?.writable) return false;
@@ -153,12 +210,12 @@ export class Runner extends EventEmitter {
     return true;
   }
 
-  #startGui(app) {
+  #startGui(app, args = []) {
     const run = this.#new(app, 'gui');
     const ap = this.paths.app(app.id);
     let argv;
-    if (app.launch.macApp) argv = ['open', '-W', '-a', path.join(ap.dir, app.launch.command[0])];
-    else argv = this.#argv(app, app.launch.command);
+    if (app.launch.macApp) argv = ['open', '-W', '-a', path.join(ap.dir, app.launch.command[0]), ...args];
+    else argv = [...this.#argv(app, app.launch.command), ...args];
     const child = this.#spawn(run, app, argv, { detached: true, env: app.launch.env });
     child.unref();
     run.status = 'running';

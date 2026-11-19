@@ -1,4 +1,6 @@
-// Store UI. Plain DOM, hash routes:
+// Store UI. Plain DOM, hash routes. Simple mode (default, simple.js):
+//   #/home  #/task/<id>  #/a/<id>  #/ask/<words>  #/mine  #/welcome
+// Advanced mode:
 //   #/discover  #/search/<q>  #/app/<owner>/<repo>  #/library  #/studio/<owner>/<repo>
 //   #/lists  #/list/<owner>/<repo>  #/running  #/settings
 'use strict';
@@ -19,10 +21,23 @@ const state = {
   pendingOpen: new Set(),   // runIds to open in a window once ready
   studio: null,
   lists: new Map(),
+  curated: null,            // the signed curated catalog, as the engine sees it for this OS
 };
+const simple = () => simpleState.settings?.mode !== 'advanced';
 
 // ---------- icons (24×24 strokes) ----------
 const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="m14 6 3 3"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6M15 3v4h4"/>',
+  key: '<circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M17 5l2 2M15 7l2 2"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>',
+  game: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4M15 11h.01M18 13h.01"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
   stack: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   library: '<rect x="3" y="4" width="6" height="16" rx="1"/><rect x="11" y="4" width="4" height="16" rx="1"/><path d="m17 5 3.5 14"/>',
@@ -50,6 +65,7 @@ const ICONS = {
   file: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>',
   back: '<path d="m15 18-6-6 6-6"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
 };
 const icon = (n) => `<svg class="i" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
@@ -101,13 +117,19 @@ const installedIds = () => new Set(state.library.map((a) => a.id));
 function renderNav() {
   const route = location.hash.split('/')[1] || 'discover';
   const running = [...state.runs.values()].filter((r) => r.status !== 'exited' && r.kind !== 'gui').length;
-  const items = [
+  const items = simple() ? [
+    ['home', 'compass', t('nav.home')],
+    ['mine', 'library', t('nav.mine'), state.library.length || ''],
+    ['settings', 'gear', t('nav.settings')],
+  ] : [
     ['discover', 'compass', 'Discover'],
     ['lists', 'stack', 'Awesome lists'],
     ['library', 'library', 'My apps', state.library.length || ''],
     ['running', 'play', 'Running', running || ''],
     ['settings', 'gear', 'Settings'],
   ];
+  $('#q').placeholder = simple() ? t('home.ask') : 'Search GitHub, or paste a link like github.com/owner/repo';
+  $('.brand small').textContent = t('brand.sub');
   const active = { app: 'discover', search: 'discover', list: 'lists', studio: 'library' }[route] || route;
   $('#nav').innerHTML = items.map(([r, ic, label, count]) =>
     `<a href="#/${r}" class="${active === r ? 'on' : ''}">${icon(ic)}${label}${count !== undefined && count !== '' ? `<span class="count">${count}</span>` : ''}</a>`).join('');
@@ -122,6 +144,10 @@ function renderFoot() {
     : `GitHub: ${r.remaining.toLocaleString()} of ${r.limit.toLocaleString()} lookups left${low ? ` until ${new Date(r.reset).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`;
   const tip = r?.authenticated ? 'Signed in to GitHub: 5,000 lookups an hour'
     : 'Opening a new app page uses 2–3 lookups; pages opened in the last day are free. Sign in under Settings for 5,000 an hour.';
+  if (simple()) {
+    $('#foot').innerHTML = `<div>${esc(s.platformLabel)}</div><div>${t('mode.simple')} · <a href="#/settings">${t('nav.settings')}</a></div>`;
+    return;
+  }
   $('#foot').innerHTML = `
     <div>${esc(s.platformLabel)}</div>
     <div><span class="dot ${s.sandbox ? '' : 'off'}"></span>Sandbox ${s.sandbox ? 'on' : 'off'}</div>
@@ -143,9 +169,18 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const [view, a, b] = parts;
   renderNav();
+  document.body.classList.toggle('on-home', simple() && (view === 'home' || !view)); // home has its own big ask box
+  if (view !== 'ask' && view !== 'search') $('#q').value = '';
   $('#main').scrollTop = 0;
   try {
+    page.onclick = null;
     switch (view) {
+      case 'home': page.onclick = simpleClick; return await viewHome();
+      case 'task': page.onclick = simpleClick; return await viewTask(a);
+      case 'a': page.onclick = simpleClick; return await viewSimpleApp(parts.slice(1).join('/'));
+      case 'ask': page.onclick = simpleClick; return await viewAsk(parts.slice(1).join('/'));
+      case 'mine': page.onclick = simpleClick; return await viewMine();
+      case 'welcome': page.onclick = simpleClick; return await viewWelcome();
       case 'search': return await viewSearch(parts.slice(1).join('/'));
       case 'app': return await viewDetails(a, b);
       case 'library': return viewLibrary();
@@ -154,7 +189,8 @@ async function route() {
       case 'list': return await viewList(a, b);
       case 'running': return viewRunning();
       case 'settings': return await viewSettings();
-      default: return viewDiscover();
+      case 'discover': return viewDiscover();
+      default: if (simple()) { page.onclick = simpleClick; return await viewHome(); } return viewDiscover();
     }
   } catch (err) {
     page.innerHTML = `<div class="card empty"><h3>Something went wrong</h3><p>${esc(cleanError(err).message)}</p><button class="btn" onclick="history.back()">${icon('back')} Back</button></div>`;
@@ -165,6 +201,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const q = $('#q').value.trim();
   if (!q) return;
+  if (simple()) { location.hash = '#/ask/' + encodeURIComponent(q); return; }
   const m = q.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+)/i) || q.match(/^([\w.-]+)\/([\w.-]+)$/);
   location.hash = m ? `#/app/${m[1]}/${m[2].replace(/\.git$/, '')}` : `#/search/${encodeURIComponent(q)}`;
 });
@@ -890,8 +927,25 @@ async function viewSettings() {
   const s = await api('getSettings');
   const st = state.status || await api('status');
   const toolNames = { uv: 'uv (Python)', npm: 'npm (Node)', podman: 'Podman', docker: 'Docker', cargo: 'Rust', go: 'Go', bwrap: 'bubblewrap sandbox' };
-  page.innerHTML = `<h1>Settings</h1>
+  const cur = state.curated || await loadCurated();
+  page.innerHTML = `<h1>${t('nav.settings')}</h1>
     <div class="card panel">
+      <div class="set"><div class="k">${t('set.language')}</div>
+        <div class="row"><select id="lang">${[['auto', t('set.lang.auto')], ['zh', '中文'], ['en', 'English']].map(([v, n]) => `<option value="${v}" ${s.lang === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>
+      <div class="set"><div class="k">${t('set.mode')}</div>
+        <div><button class="btn" data-act="mode">${esc(simple() ? t('mode.toAdvanced') : t('mode.toSimple'))}</button></div></div>
+      <div class="set"><div class="k">${t('set.catalog')}<small>${t('set.catalogHelp')}</small></div>
+        <div><p style="margin:0 0 8px">${cur?.ok ? esc(t('set.catalogFrom', { source: t('set.catalog.' + cur.source), date: new Date(cur.generatedAt).toLocaleDateString() })) + ' · ' + esc(t('set.catalogApps', { n: cur.apps.length })) : esc(cur?.error || '')}</p>
+          <div class="row"><input id="catalogUrl" placeholder="https://…/curated.json" value="${esc(s.catalogUrl || '')}" style="flex:1"><button class="btn" data-act="catalog">${t('set.refresh')}</button></div></div></div>
+      <div class="set"><div class="k">${t('set.mirrors')}<small>${t('set.mirrorsHelp')}</small></div>
+        <div><textarea id="mirrors" rows="2" placeholder="https://mirror.example.cn/aas" style="width:100%">${esc((s.mirrors || []).join('\n'))}</textarea>
+          <button class="btn small" data-act="mirrors">${t('set.save')}</button></div></div>
+      <div class="set"><div class="k">${t('set.batch')}<small>${t('set.batchHelp')}</small></div>
+        <div class="row"><button class="btn" data-act="exportlist">${icon('download')} ${t('set.export')}</button>
+          <label class="btn">${icon('file')} ${t('set.import')}<input type="file" id="importList" accept=".json,application/json" hidden></label></div></div>
+    </div>
+    <div class="card panel" id="agentPanel"></div>
+    ${simple() ? `<details class="card panel more"><summary>${t('set.more')}</summary>` : '<div class="card panel">'}
       <div class="set"><div class="k">GitHub lookups<small>Without signing in, GitHub allows 60 lookups an hour. A new app page uses 2–3, so that is about 20–30 new pages; pages opened in the last day are free. Signed in, the limit is 5,000.</small></div>
         <div>
           ${s.ghAvailable ? `<div class="row"><label class="row"><input type="checkbox" id="ghlogin" ${s.useGhLogin ? 'checked' : ''}> Use my GitHub CLI login</label></div>
@@ -906,14 +960,61 @@ async function viewSettings() {
       <div class="set"><div class="k">Found on this computer<small>Some install routes need these. The store fetches uv and Node by itself when needed.</small></div>
         <div class="tools">${Object.entries(toolNames).map(([k, n]) => `<span class="chip ${st.tools[k] ? 'good' : ''}">${st.tools[k] ? icon('check').replace('class="i"', 'class="i" style="width:13px;height:13px"') : ''} ${n}</span>`).join('')}</div></div>
       <div class="set"><div class="k">Data folder<small>Apps, runtimes and the download cache.</small></div><div class="row"><code>${esc(st.dataDir)}</code>${window.aas.desktop ? `<button class="btn small" data-act="data">${icon('folder')} Show</button>` : ''}</div></div>
-    </div>`;
+    ${simple() ? '</details>' : '</div>'}`;
   page.onclick = async (e) => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     if (btn.dataset.act === 'token') { await api('setSettings', { githubToken: $('#token').value }); toast('Token saved', 'good'); viewSettings(); }
     if (btn.dataset.act === 'cleartoken') { await api('setSettings', { githubToken: '' }); toast('Token removed'); viewSettings(); }
     if (btn.dataset.act === 'data') native('showFolder', st.dataDir);
+    if (btn.dataset.act === 'mode') {
+      simpleState.settings = await api('setSettings', { mode: simple() ? 'advanced' : 'simple' });
+      renderFoot();
+      location.hash = simple() ? '#/home' : '#/discover';
+    }
+    if (btn.dataset.act === 'catalog') {
+      try {
+        await api('setSettings', { catalogUrl: $('#catalogUrl').value.trim() });
+        const r = await api('refreshCatalog');
+        if (r.ok) toast(esc(t('set.catalogFrom', { source: t('set.catalog.' + r.source), date: new Date(r.generatedAt).toLocaleDateString() })), 'good');
+        else toast(esc(r.reason));
+        await loadCurated(true);
+        viewSettings();
+      } catch (err) { toast(esc(err.message), 'bad', 9000); }
+    }
+    if (btn.dataset.act === 'mirrors') {
+      const saved = await api('setSettings', { mirrors: $('#mirrors').value.split(/\s+/).filter(Boolean) });
+      toast(esc(`${t('set.mirrors')}: ${saved.mirrors.length}`), 'good');
+      viewSettings();
+    }
+    if (btn.dataset.act === 'exportlist') {
+      const list = await api('exportList');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' }));
+      a.download = 'my-apps.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
   };
+  $('#lang').addEventListener('change', async (e) => {
+    simpleState.settings = await api('setSettings', { lang: e.target.value });
+    setLang(simpleState.settings.lang);
+    renderNav();
+    renderFoot();
+    viewSettings();
+  });
+  $('#importList').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const list = JSON.parse(await f.text());
+      toast(esc(t('welcome.installing')), '', 6000);
+      const res = await api('installList', list);
+      const ok = res.filter((r) => r.ok).length;
+      toast(esc(t('welcome.done', { ok, failed: res.length - ok ? t('welcome.failedPart', { n: res.length - ok }) : '' })), ok === res.length ? 'good' : '', 9000);
+      await refreshLibrary();
+    } catch (err) { toast(esc(err.message), 'bad', 9000); }
+  });
   $('#ghlogin')?.addEventListener('change', async (e) => {
     try {
       await api('setSettings', { useGhLogin: e.target.checked });
@@ -922,9 +1023,101 @@ async function viewSettings() {
     await refreshStatus();
     viewSettings();
   });
+  renderAgentPanel();
   $('#cores').addEventListener('input', (e) => { $('#coresv').textContent = e.target.value; });
   $('#cores').addEventListener('change', (e) => api('setSettings', { cpuCores: Number(e.target.value) }));
   $('#sandbox').addEventListener('change', async (e) => { await api('setSettings', { sandbox: e.target.checked }); await refreshStatus(); toast(`Sandbox ${e.target.checked ? 'on' : 'off'}`); });
+}
+
+// ---------- AI agents (engine/agent-hub.js) ----------
+// Copying can be refused (older app views); then select the text instead.
+async function copyText(text, el) {
+  try { await navigator.clipboard.writeText(text); toast(esc(t('ag.copied')), 'good'); } catch {
+    if (el) { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    toast('Ctrl+C / ⌘C');
+  }
+}
+
+const CONNECT = [['Claude Code', 'Terminal'], ['Codex', '~/.codex/config.toml'], ['Cursor · Claude Desktop', 'JSON: mcpServers']];
+let agentTab = 0;
+
+async function renderAgentPanel() {
+  const box = $('#agentPanel');
+  if (!box) return;
+  const a = await api('agentStatus');
+  const c = a.connect;
+  const texts = [c.claudeCode, c.codex, c.json];
+  const when = (x) => new Date(x).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const appName = (id) => state.library.find((x) => x.id === id)?.name || id;
+  box.innerHTML = `
+    <h3 style="margin-top:0">${icon('spark')} ${t('ag.title')}</h3>
+    <p class="muted" style="margin-top:-4px">${esc(t('ag.help'))}</p>
+    <div class="set"><div class="k">${t('ag.on')}</div>
+      <div><label class="row"><input type="checkbox" data-ag="enabled" ${a.enabled ? 'checked' : ''}> ${t('ag.onShort')}</label>${a.sandbox ? '' : `<p class="faint" style="font-size:12px">${esc(t('ag.noSandbox'))}</p>`}</div></div>
+    <div class="set"><div class="k">${t('ag.workspace')}<small>${esc(t('ag.workspaceHelp'))}</small></div>
+      <div class="row"><code>${esc(a.workspace)}</code>${window.aas.desktop ? `<button class="btn small" data-ag="showws">${icon('folder')}</button>` : ''}</div></div>
+    <div class="set"><div class="k">${t('ag.install')}</div>
+      <div><select data-ag="install">${['ask', 'catalog', 'off'].map((v) => `<option value="${v}" ${a.install === v ? 'selected' : ''}>${esc(t('ag.install.' + v))}</option>`).join('')}</select></div></div>
+    ${a.sensitiveApps.length ? `<div class="set"><div class="k">${t('ag.sensitive')}<small>${esc(t('ag.sensitiveHelp'))}</small></div>
+      <div>${a.sensitiveApps.map((s) => `<p style="margin:0 0 4px"><b>${esc(s.name)}</b></p>${s.verbs.map((v) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 6px 2px"><input type="checkbox" style="margin-top:3px" data-ag="allow" data-app="${esc(s.app)}" data-verb="${esc(v.name)}" ${v.on ? 'checked' : ''}><span>${esc(L(v, 'summary'))}</span></label>`).join('')}`).join('')}</div></div>` : ''}
+    <div class="set"><div class="k">${t('ag.connect')}<small>${esc(t('ag.connectHelp'))}</small></div>
+      <div><div class="row" style="gap:6px;margin-bottom:8px">${CONNECT.map(([name], i) => `<button class="btn small ${i === agentTab ? 'primary' : ''}" data-ag="tab" data-i="${i}">${esc(name)}</button>`).join('')}</div>
+        <p class="faint" style="margin:0 0 4px;font-size:12px">${esc(CONNECT[agentTab][1])}</p>
+        <div class="row" style="align-items:flex-start"><pre class="cmdline" data-agtext style="flex:1;margin:0;white-space:pre-wrap;word-break:break-all">${esc(texts[agentTab])}</pre><button class="btn small" data-ag="copy">${icon('copy')} ${t('ag.copy')}</button></div></div></div>
+    <div class="set"><div class="k">${t('ag.activity')}</div>
+      <div>${a.activity.length ? `<table class="agentlog">${a.activity.slice(0, 8).map((x) => `<tr><td class="faint">${esc(when(x.at))}</td><td>${esc(x.client || '')}</td><td>${esc(appName(x.app))} · <code>${esc(x.verb)}</code></td><td class="${x.ok ? 'good' : 'bad'}">${esc(x.ok ? t('ag.ok') : t('ag.failed'))}</td></tr>`).join('')}</table>` : `<p class="faint" style="margin:0">${esc(t('ag.none'))}</p>`}</div></div>`;
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-ag]');
+    if (b?.dataset.ag === 'copy') copyText(texts[agentTab], $('[data-agtext]', box));
+    if (b?.dataset.ag === 'tab') { agentTab = Number(b.dataset.i); renderAgentPanel(); }
+    if (b?.dataset.ag === 'showws') native('showFolder', a.workspace);
+  };
+  box.onchange = async (e) => {
+    const el = e.target.closest('[data-ag]');
+    if (!el) return;
+    try {
+      if (el.dataset.ag === 'enabled') await api('setAgentSettings', { enabled: el.checked });
+      if (el.dataset.ag === 'install') await api('setAgentSettings', { install: el.value });
+      if (el.dataset.ag === 'allow') await api('setAgentSettings', { allow: { app: el.dataset.app, verb: el.dataset.verb, on: el.checked } });
+    } catch (err) { toast(esc(err.message), 'bad'); }
+    renderAgentPanel();
+  };
+}
+
+// An agent waiting for the person's yes: a banner on every page until answered.
+let agentTimer = null;
+function agentEvent() {
+  clearTimeout(agentTimer);
+  agentTimer = setTimeout(async () => {
+    let a;
+    try { a = await api('agentStatus'); } catch { return; }
+    let bar = $('#agentAsk');
+    if (!a.requests.length) { bar?.remove(); }
+    else {
+      if (!bar) { bar = document.createElement('div'); bar.id = 'agentAsk'; document.body.append(bar); }
+      bar.innerHTML = a.requests.map((r) => `<div class="ask">${icon('spark')}<span>${esc(t('ag.ask', { client: r.client, app: r.appName }))}</span>
+        <button class="btn small primary" data-req="${esc(r.id)}" data-allow="1">${t('ag.allow')}</button><button class="btn small" data-req="${esc(r.id)}" data-allow="0">${t('ag.deny')}</button></div>`).join('');
+      bar.onclick = async (e) => {
+        const b = e.target.closest('[data-req]');
+        if (!b) return;
+        const r = await api('answerAgentRequest', b.dataset.req, b.dataset.allow === '1');
+        if (r.status === 'allowed') toast(esc(t('ag.allowed', { client: r.client })), 'good');
+        agentEvent();
+      };
+    }
+    if (location.hash.startsWith('#/settings')) renderAgentPanel();
+  }, 150);
+}
+
+// ---------- self-update (packaged builds; src/main/updater.js) ----------
+// Downloads happen quietly; the user hears about it once it is ready.
+function updateEvent(e) {
+  if (e.type === 'downloaded') {
+    toast(`${esc(t('upd.ready', { version: e.version || '' }))} <button class="btn small primary" data-upd>${t('upd.restart')}</button>`, 'good', 0);
+    const b = $$('[data-upd]').at(-1);
+    if (b) b.onclick = () => native('quitAndInstall').catch((err) => toast(esc(err.message), 'bad'));
+  }
+  if (e.type === 'error') toast(esc(t('upd.failed', { message: e.message || '' })), 'bad', 9000);
 }
 
 // ---------- engine events ----------
@@ -934,6 +1127,8 @@ function onEvent(e) {
     if (e.type === 'step') { job.index = e.index; job.total = e.total; job.text = e.text; job.received = 0; job.totalBytes = 0; }
     if (e.type === 'progress') { job.received = e.received; job.totalBytes = e.total; }
     if (e.type === 'log') { job.log.push(e.line); if (job.log.length > 3000) job.log.splice(0, 1000); const c = $('#joblog'); if (c) { c.textContent += e.line + '\n'; c.scrollTop = c.scrollHeight; } }
+    if (simple()) simpleJobEvent(e, job);
+    if (e.type === 'done' && simple()) { state.jobs.delete(e.appId); return; }
     if (e.type === 'done') {
       job.done = true;
       state.jobs.delete(e.appId);
@@ -944,10 +1139,13 @@ function onEvent(e) {
     }
     if (e.type === 'error') { job.error = e.message.split('\n')[0]; job.done = true; if (e.log) job.log.push(e.log); }
     state.jobs.set(e.appId, job);
-    if (e.type !== 'log') updateCta(e.appId);
+    if (e.type !== 'log') { updateCta(e.appId); refreshSimpleCta(e.appId); }
     return;
   }
+  if (e.channel === 'update') return updateEvent(e);
+  if (e.channel === 'agent') return agentEvent();
   if (e.channel === 'run') {
+    videoEvent(e);
     const r = state.runs.get(e.runId) || { runId: e.runId, appId: e.appId, status: 'starting', output: '' };
     if (e.type === 'ready') { r.status = 'ready'; r.url = e.url || r.url; if (state.pendingOpen.delete(e.runId) && r.url) showWebApp(r, state.library.find((a) => a.id === e.appId)); }
     if (e.type === 'start') r.status = r.kind === 'static' ? 'ready' : 'running';
@@ -972,7 +1170,8 @@ function onEvent(e) {
 (async function start() {
   window.aas.onEvent(onEvent);
   try {
-    [state.status, state.home] = await Promise.all([api('status'), api('home')]);
+    [state.status, state.home, simpleState.settings] = await Promise.all([api('status'), api('home'), api('getSettings')]);
+    setLang(simpleState.settings.lang);
     await refreshLibrary();
     for (const r of await api('runs')) state.runs.set(r.runId, r);
   } catch (err) {
@@ -980,7 +1179,10 @@ function onEvent(e) {
     return;
   }
   renderFoot();
+  agentEvent();
+  // An update downloaded before this page (re)loaded still gets its banner.
+  if (window.aas.desktop) native('updateStatus').then((u) => u?.downloaded && updateEvent({ type: 'downloaded', version: u.downloaded })).catch(() => {});
   window.addEventListener('hashchange', route);
-  if (!location.hash || location.hash === '#') location.hash = '#/discover';
+  if (!location.hash || location.hash === '#') location.hash = simple() ? '#/home' : '#/discover';
   else route();
 })();

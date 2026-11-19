@@ -1,0 +1,751 @@
+{
+  "about": "Chinese text the pipeline cannot get from Flathub. summaries: one-line summary_zh drafts (summary_zh_source 'draft'). names: Chinese names where one is widely used. notes: note_zh/note_en for the top apps of each task, written from public descriptions only (note_source 'draft'). An editor who checks an entry can set \"source\": \"editor\".",
+  "names": {
+    "app/firefox": "Firefox 火狐浏览器",
+    "app/gnu-image-manipulation-program": "GIMP",
+    "app/vlc": "VLC 媒体播放器",
+    "lyswhut/lx-music-desktop": "洛雪音乐助手",
+    "siyuan-note/siyuan": "思源笔记"
+  },
+  "summaries": {
+    "4gray/iptvnator": "支持 m3u/m3u8 播放列表的 IPTV 播放器",
+    "4ian/gdevelop": "开源的 2D/3D 游戏制作工具，面向所有人",
+    "aandrew-me/ytdownloader": "从数百个网站下载视频和音频",
+    "aardappel/treesheets": "层级电子表格，可替代大纲、思维导图和表格来整理资料",
+    "agalwood/motrix": "全能下载管理器，支持 HTTP、BT 和磁力链接",
+    "ankitects/anki": "基于间隔重复的智能记忆卡片软件",
+    "anomalyco/opencode": "开源的 AI 编程助手",
+    "antimicrox/antimicrox": "把游戏手柄的按键映射成键盘和鼠标操作",
+    "app/audacious": "轻量的音乐播放器",
+    "app/blender": "免费开源的 3D 创作套件",
+    "app/firefox": "快速、私密、安全的网页浏览器",
+    "app/gnu-image-manipulation-program": "专业级的图片编辑和创作软件",
+    "app/krita": "免费开源的专业数字绘画软件",
+    "app/libreoffice": "免费的办公套件，可编辑文档、表格和演示文稿",
+    "app/librewolf": "注重隐私的 Firefox 衍生浏览器",
+    "app/thunderbird": "Mozilla 出品的免费邮件、日历和聊天客户端",
+    "app/vlc": "开源多媒体播放器，能播放绝大多数音视频格式",
+    "app/yubico-authenticator": "配合 YubiKey 显示两步验证码",
+    "appflowy-io/appflowy": "整合项目、知识库和团队协作的 AI 工作空间",
+    "arcusmaximus/ytsubconverter": "制作带样式的 YouTube 字幕",
+    "arduino/arduino-ide": "给 Arduino 开发板写程序和上传的软件",
+    "artem78/autoscreenshot": "定时自动截图（Windows 和 Linux）",
+    "audacity/audacity": "流行的音频录制和编辑软件",
+    "automattic/simplenote-electron": "简单的笔记应用 Simplenote",
+    "axcore/tartube": "youtube-dl/yt-dlp 的图形界面，用来下载和管理视频",
+    "b-editor/beutl": "跨平台视频编辑（合成）软件",
+    "balena-io/etcher": "把系统镜像安全地写入 SD 卡和 U 盘",
+    "bambulab/bambustudio": "拓竹（Bambu Lab）等 3D 打印机的切片软件",
+    "bitgapp/eqmac": "macOS 全局音频均衡器和音量混合器",
+    "borgbase/vorta": "Borg 备份工具的图形界面",
+    "brave/brave-browser": "自带广告拦截、注重隐私的浏览器",
+    "browseros-ai/browseros": "开源的 AI 智能体浏览器",
+    "browserworks/waterfox": "注重隐私的浏览器（基于 Firefox）",
+    "cartesiancs/cartcut": "面向 AI 智能体的开源视频编辑器",
+    "catalystdevorg/catalyst": "极简、可自定义的开源浏览器",
+    "ccextractor/ccextractor": "从视频中提取隐藏字幕（closed captions）",
+    "chidiwilliams/buzz": "在电脑本地离线转写和翻译音频（基于 Whisper）",
+    "churchapps/freeshow": "免费开源、易用的演示投影软件",
+    "cimbali/pympress": "双屏演示用的 PDF 阅读器",
+    "ciromattia/kcc": "把漫画转换成适合 Kindle 等电子书阅读器的格式",
+    "clangen/musikcube": "在终端里运行的跨平台音乐播放器",
+    "clementine-player/clementine": "播放本地音乐和网络电台的音乐播放器",
+    "codeforreal1/compresso": "把视频、图片、音频压缩成很小的文件",
+    "codybrom/blankie": "免费开源的环境声混音器",
+    "crosspaste/crosspaste-desktop": "跨设备同步剪贴板，端到端加密，只走局域网",
+    "cryptomator/cryptomator": "在文件上传到云盘之前先加密",
+    "cybertimon/rapidraw": "非破坏性、GPU 加速的 RAW 照片编辑器",
+    "dail8859/notepadnext": "跨平台的 Notepad++ 重新实现",
+    "dannagle/packetsender": "发送和接收 TCP、UDP 等网络数据包的测试工具",
+    "dbeaver/dbeaver": "免费的通用数据库工具和 SQL 客户端",
+    "decipher3114/capter": "跨平台截图和标注工具",
+    "dheijl/swyh-rs": "把电脑正在播放的声音串流到 DLNA/UPnP 音箱",
+    "digimezzo/dopamine": "简单好用的音乐播放器",
+    "dont-be-evil-company/p2p.kiwi": "简单的跨平台屏幕共享",
+    "doublecmd/doublecmd": "左右双栏的文件管理器",
+    "doxygen/doxygen": "从源代码注释生成文档",
+    "edrlab/thorium-reader": "跨平台电子书阅读软件",
+    "eibols/ffmpeg_batch": "基于 FFmpeg 的批量音视频格式转换工具",
+    "electerm/electerm": "免费开源的终端、SSH、SFTP、FTP 和远程桌面客户端",
+    "element-hq/element-web": "基于 Matrix 的安全通讯客户端",
+    "ente/ente": "开源、跨平台的两步验证（2FA）验证码应用",
+    "ente/photos-desktop": "端到端加密的照片备份（Ente Photos 电脑版）",
+    "epilande/annotate": "macOS 屏幕标注工具",
+    "exelban/stats": "在 macOS 菜单栏显示 CPU、内存、网络等系统状态",
+    "fedoraqt/mediawriter": "制作 Fedora Linux 启动 U 盘",
+    "ferdium/ferdium-app": "把多个聊天和办公网页应用集中到一个窗口里",
+    "flacon/flacon": "把整轨音频 CD 镜像切分成单曲",
+    "flameshot-org/flameshot": "截图并标注的工具",
+    "floorp-projects/floorp": "来自日本、可高度自定义的 Firefox 衍生浏览器",
+    "flxzt/rnote": "手绘草图和手写笔记",
+    "flyinghead/flycast": "世嘉 Dreamcast、Naomi 和 Atomiswave 游戏机模拟器",
+    "fooyin/fooyin": "界面可自定义的本地音乐播放器",
+    "foundry376/mailspring": "美观快速的开源邮件客户端",
+    "freecad/freecad": "开源的参数化 3D CAD 建模软件",
+    "freedomofpress/dangerzone": "把可能有危险的 PDF、Office 文档或图片转换成安全的 PDF",
+    "freelensapp/freelens": "免费的 Kubernetes 图形化管理工具",
+    "fwdai/rowel": "本地优先的密码和密钥管理器",
+    "ganeshrvel/openmtp": "在 macOS 上与安卓手机互传文件",
+    "gchq/cyberchef": "在浏览器里离线完成编码、解码、加密、压缩和数据格式转换的工具箱",
+    "geodacenter/geoda": "空间数据分析入门软件",
+    "giantpinkrobots/varia": "下载文件、视频和种子",
+    "glide-browser/glide": "可扩展、键盘优先的网页浏览器",
+    "godotengine/godot": "制作 2D 和 3D 游戏的开源游戏引擎",
+    "gopeedlab/gopeed": "快速现代的下载管理器，支持 HTTP、BT、磁力和 ed2k",
+    "greenshot/greenshot": "Windows 截图工具，可标注和分享",
+    "handbrake/handbrake": "视频格式转换和压缩工具",
+    "heidisql/heidisql": "轻量的数据库管理客户端，支持 MySQL、MariaDB、SQL Server、PostgreSQL、SQLite 等",
+    "heroic-games-launcher/heroicgameslauncher": "玩 Epic、GOG 和 Amazon 游戏的游戏启动器",
+    "hluk/copyq": "功能强大的剪贴板管理器",
+    "hrydgard/ppsspp": "PSP 游戏模拟器",
+    "iammodev/yakc": "在屏幕上显示按键和鼠标点击，适合直播和演示",
+    "ijhack/qtpass": "pass 密码管理器的图形界面",
+    "imputnet/helium-macos": "注重隐私、快速的 Helium 浏览器（macOS 版）",
+    "imputnet/helium-windows": "注重隐私、快速的 Helium 浏览器（Windows 版）",
+    "ismaelmartinez/teams-for-linux": "非官方的 Microsoft Teams Linux 客户端",
+    "itoolio/ishare": "macOS 简洁的截图和录屏工具",
+    "jakubmelka/pdf4qt": "开源的 PDF 编辑器",
+    "jamovi/jamovi": "像电子表格一样实时出结果的统计软件",
+    "janhq/jan": "在电脑本地离线运行的 AI 助手，开源的 ChatGPT 替代品",
+    "jannisx11/blockbench": "低多边形 3D 模型编辑器",
+    "jasp-stats/jasp-desktop": "做经典统计和贝叶斯统计分析的软件",
+    "jeffvli/feishin": "连接 Jellyfin、Navidrome 等自建音乐库的音乐播放器",
+    "jellyfin/jellyfin": "自建影音服务器，在各种设备上看自己的电影、听自己的音乐",
+    "jely2002/youtube-dl-gui": "跨平台的视频下载图形界面（基于 youtube-dl/yt-dlp）",
+    "jesusha123/qdirstat-macos": "用图形显示磁盘空间被哪些文件夹占用",
+    "jetbrains/intellij-community": "Java 和 Kotlin 集成开发环境（IntelliJ IDEA 开源版）",
+    "jgraph/drawio-desktop": "画流程图、架构图等各类图表（draw.io 电脑版）",
+    "jurplel/qview": "实用、极简的看图软件",
+    "kareadita/kavita": "快速、功能丰富的自建电子书和漫画阅读服务器",
+    "keepassxreboot/keepassxc": "安全、功能齐全的本地密码管理器",
+    "keshavbhatt/whatsie": "Linux 电脑上的 WhatsApp 网页版客户端",
+    "kicad/kicad-source-mirror": "设计电路原理图和电路板的 EDA 软件",
+    "kong/insomnia": "开源跨平台的 API 调试客户端，支持 REST、GraphQL、gRPC 等",
+    "koodo-reader/koodo-reader": "现代的电子书管理和阅读软件，支持同步和备份",
+    "kopia/kopia": "跨平台备份工具，增量备份并端到端加密",
+    "laurent22/joplin": "注重隐私的笔记和待办应用，支持多设备同步",
+    "lay295/twitchdownloader": "下载 Twitch 直播回放、剪辑和聊天记录",
+    "learningequality/kolibri": "离线学习平台，没有网络也能学习课程",
+    "levminer/authme": "简单的跨平台两步验证（2FA）桌面应用",
+    "librecad/librecad": "2D CAD 制图软件，可读写 DXF/DWG",
+    "libresprite/libresprite": "动画精灵和像素画编辑器（Aseprite 的开源分支）",
+    "libvips/nip4": "用电子表格方式做图片处理",
+    "lihaoyun6/quickrecorder": "轻量的 macOS 录屏工具（基于 ScreenCaptureKit）",
+    "localsend/localsend": "在附近设备之间互传文件，开源的 AirDrop 替代品",
+    "logseq/logseq": "注重隐私的大纲式笔记和知识管理工具",
+    "luanti-org/luanti": "方块风格的多人游戏和游戏制作平台（原名 Minetest）",
+    "lyswhut/lx-music-desktop": "基于 Electron 的音乐软件",
+    "maddthesane/simple-comic": "macOS 漫画阅读器",
+    "markedit-app/markedit": "Mac 上专门写 Markdown 的文本编辑器",
+    "marktext/marktext": "简洁优雅的 Markdown 编辑器",
+    "masscodeio/masscode": "给开发者用的代码片段、笔记和工具合集",
+    "mhogomchungu/media-downloader": "yt-dlp、gallery-dl 等下载工具的图形界面",
+    "mifi/lossless-cut": "无损快速剪切音视频，不重新编码",
+    "minbrowser/min": "快速、极简、保护隐私的浏览器",
+    "mixxxdj/mixxx": "免费的 DJ 混音软件",
+    "mltframework/shotcut": "跨平台的开源视频剪辑软件",
+    "modstart-lib/aigcpanel": "一站式 AI 数字人系统，支持视频合成、声音合成和声音克隆",
+    "monitorcontrol/monitorcontrol": "在 Mac 上调节外接显示器的亮度和音量",
+    "moonlight-stream/moonlight-qt": "把另一台电脑上的游戏串流到这台电脑上玩（配合 Sunshine 或 GeForce Experience）",
+    "mpc-qt/mpc-qt": "用 Qt 和 libmpv 重写的 Media Player Classic 播放器",
+    "mpv-player/mpv": "免费开源的跨平台媒体播放器",
+    "mtkennerly/ludusavi": "备份电脑游戏存档",
+    "musescore/musescore": "创作、播放和打印乐谱",
+    "netdcy/flowvision": "macOS 瀑布流看图软件",
+    "nextai-translator/nextai-translator": "基于 ChatGPT API 的划词翻译工具（浏览器插件和桌面应用）",
+    "nickvisionapps/parabolic": "下载网络视频和音频",
+    "nicotine-plus/nicotine-plus": "Soulseek 点对点网络的图形客户端",
+    "nomacs/nomacs": "免费的看图软件",
+    "nukeop/nuclear": "搜索并播放各种音乐的流媒体播放器",
+    "obsproject/obs-studio": "免费开源的录屏和直播软件",
+    "olav-st/screencloud": "截图并分享",
+    "ollm/opencomic": "漫画阅读器",
+    "onlyoffice/desktopeditors": "办公套件，可编辑文档、表格和演示文稿，兼容微软 Office 格式",
+    "openboard-org/openboard": "学校和大学课堂用的互动电子白板",
+    "openchemistry/avogadrolibs": "分子建模和可视化软件",
+    "openshot/openshot-qt": "简单易学又强大的视频剪辑软件",
+    "opentabletdriver/opentabletdriver": "开源跨平台的数位板驱动",
+    "orama-interactive/pixelorama": "像素画和像素动画工具",
+    "orcaslicer/orcaslicer": "支持拓竹、Prusa、Voron、创想三维等多种 3D 打印机的切片软件",
+    "p0deje/maccy": "macOS 轻量剪贴板管理器",
+    "pavlobu/deskreen": "把任何带浏览器的设备变成电脑的第二块屏幕",
+    "pbek/qownnotes": "纯文本 Markdown 笔记，可与 Nextcloud 同步",
+    "pcsx2/pcsx2": "PlayStation 2 游戏模拟器",
+    "pdfarranger/pdfarranger": "合并、拆分、旋转、裁剪和重新排列 PDF 页面",
+    "peazip/peazip": "免费的压缩解压工具，支持 Zip、7z、RAR 等格式",
+    "pencil2d/pencil": "简单直观的 2D 手绘动画软件",
+    "pgadmin-org/pgadmin4": "PostgreSQL 数据库的管理和开发工具",
+    "photoflare/photoflare": "快速、简单又强大的图片编辑器",
+    "pintaproject/pinta": "简单易用的画图和图片编辑软件",
+    "plugdata-team/plugdata": "Pure Data 可视化音频编程环境，带全新界面，也能作为插件使用",
+    "podman-desktop/podman-desktop": "图形化管理 Podman 等容器和 Kubernetes",
+    "pqrs-org/karabiner-elements": "在 macOS 上自定义键盘按键",
+    "prismlauncher/prismlauncher": "Minecraft 启动器，可同时管理多个游戏版本和模组",
+    "protonmail/webclients": "保护隐私的加密邮件 Proton Mail 客户端",
+    "prusa3d/prusaslicer": "为 3D 打印机生成打印路径（G-code）的切片软件",
+    "psmokotnin/osm": "基于 FFT 的声场测量软件，用于调试音响系统",
+    "qarmin/czkawka": "查找重复文件、空文件夹、相似图片等，帮你清理磁盘",
+    "qbittorrent/qbittorrent": "开源的 BT 下载客户端",
+    "ransome1/sleek": "todo.txt 格式的待办清单管理器",
+    "raspberrypi/rpi-imager": "把系统镜像写入 SD 卡或 U 盘，用于树莓派",
+    "rawtherapee/rawtherapee": "强大的跨平台 RAW 照片处理软件",
+    "readest/readest": "现代、功能丰富的电子书阅读器",
+    "rocketchat/rocket.chat.electron": "Rocket.Chat 团队聊天的电脑客户端",
+    "rustdesk/rustdesk": "开源远程桌面软件，可自建服务器，可替代 TeamViewer",
+    "sarensw/macpacker": "macOS 上的压缩包管理器，可预览压缩包而不解压",
+    "scottsloan/bili23-downloader": "开源免费的 B 站视频下载工具",
+    "sharex/sharex": "免费开源的截图、录屏和分享工具",
+    "sigil-ebook/pageedit": "所见即所得的 EPUB 电子书页面编辑器",
+    "sigil-ebook/sigil": "EPUB 电子书编辑器",
+    "signalapp/signal-desktop": "注重隐私的加密聊天软件",
+    "simplex-chat/simplex-chat": "不需要任何用户 ID 的私密加密聊天软件",
+    "siyuan-note/siyuan": "隐私优先、可自建的知识管理和笔记软件",
+    "smplayer-dev/smplayer": "好用的媒体播放器，支持 YouTube",
+    "standardnotes/app": "端到端加密的笔记和文件",
+    "streetwriters/notesnook": "开源、端到端加密的笔记应用，可替代 Evernote",
+    "stremio/stremio-service": "Stremio 媒体中心的后台流媒体服务",
+    "subtitleedit/subtitleedit": "字幕编辑软件",
+    "sunshinestream/sunshine": "把这台电脑上的游戏串流给 Moonlight 玩的主机端软件",
+    "super-productivity/super-productivity": "待办清单和时间追踪工具",
+    "supercollider/supercollider": "声音合成和算法作曲的编程环境",
+    "syncplay/syncplay": "和朋友在不同电脑上同步播放同一个视频",
+    "tagspaces/tagspaces": "离线开源的文档管理器，用标签整理文件",
+    "taiko2k/tauon": "有格调的本地音乐播放器",
+    "team-spotube/spotube": "插件驱动的开源音乐流媒体客户端",
+    "telegramdesktop/tdesktop": "Telegram 即时通讯的电脑版",
+    "teras/jubler": "字幕编辑软件",
+    "texstudio-org/texstudio": "功能齐全的 LaTeX 编辑器",
+    "texworks/texworks": "简单的 TeX/LaTeX 文档编辑环境",
+    "thonny/thonny": "面向初学者的 Python 编程软件",
+    "tom94/tev": "高动态范围（HDR）图片查看器，注重色彩准确",
+    "torakiki/pdfsam": "拆分、合并、旋转 PDF 和提取页面",
+    "transmission/transmission": "简洁的 BitTorrent（BT）下载客户端",
+    "triliumnext/trilium": "搭建个人知识库的层级笔记软件",
+    "ttlapp/time-to-leave": "记录工作时长，到点提醒你下班",
+    "tyrrrz/youtubedownloader": "下载 YouTube 视频和播放列表",
+    "uazo/cromite": "带广告拦截和隐私增强的 Chromium 浏览器",
+    "ultimaker/cura": "UltiMaker 出品的 3D 打印切片软件",
+    "upscayl/upscayl": "免费开源的 AI 图片放大工具",
+    "vencord/vesktop": "可自定义的 Discord 客户端",
+    "voxelum/x-minecraft-launcher": "界面现代的 Minecraft 启动器，方便管理模组",
+    "vscodium/vscodium": "去掉微软品牌和遥测的 VS Code 版本",
+    "woelper/oculante": "快速简单的看图和修图软件",
+    "xbmc/xbmc": "开源的家庭影院媒体中心（Kodi）",
+    "xemu-project/xemu": "初代 Xbox 游戏机模拟器",
+    "xiaoyouchr/ghost-downloader-3": "多功能下载工具",
+    "xournalpp/xournalpp": "手写笔记软件，也能在 PDF 上批注",
+    "xushengfeng/esearch": "截屏、离线 OCR 文字识别、搜索翻译、以图搜图、贴图和录屏",
+    "yacreader/yacreader": "漫画阅读和管理软件",
+    "yt-dlp/yt-dlp": "功能丰富的命令行音视频下载工具，支持上千个网站",
+    "ytmdesktop/ytmdesktop": "YouTube Music 的电脑客户端",
+    "zarestia-dev/rclone-manager": "浏览和同步云存储（rclone 图形界面）",
+    "zed-industries/zed": "高性能代码编辑器，支持多人协作",
+    "zen-browser/desktop": "简洁快速、帮你专注的浏览器（基于 Firefox）",
+    "zettlr/zettlr": "写作和出版一体化的 Markdown 写作工具",
+    "zotero/zotero": "收集、整理、批注和引用研究资料的文献管理软件",
+    "zstar1003/freepdf": "免费的 PDF 文献阅读器，支持翻译 PDF 文档",
+    "zulip/zulip-desktop": "Zulip 团队聊天的电脑客户端"
+  },
+  "notes": {
+    "aandrew-me/ytdownloader": {
+      "zh": "从数百个网站下载视频和音频，界面简单。",
+      "en": "Downloads video and audio from hundreds of sites through a simple window.",
+      "source": "draft"
+    },
+    "agalwood/motrix": {
+      "zh": "全能下载器，支持 HTTP、BT 和磁力链接。",
+      "en": "An all-in-one downloader for HTTP, BitTorrent and magnet links.",
+      "source": "draft"
+    },
+    "ankitects/anki": {
+      "zh": "用记忆卡片背单词、背知识点，按遗忘规律安排复习。",
+      "en": "Flashcards for vocabulary and facts, scheduled by spaced repetition.",
+      "source": "draft"
+    },
+    "app/firefox": {
+      "zh": "Mozilla 出品的老牌浏览器，扩展丰富，注重隐私。",
+      "en": "Mozilla's long-standing browser, with many extensions and a focus on privacy.",
+      "source": "draft"
+    },
+    "app/gnu-image-manipulation-program": {
+      "zh": "免费的专业修图软件，常被当作 Photoshop 的替代品。",
+      "en": "A free professional image editor, often used as a Photoshop alternative.",
+      "source": "draft"
+    },
+    "app/kdenlive": {
+      "zh": "功能全面的免费视频剪辑软件，支持多轨道和特效。",
+      "en": "A full-featured free video editor with multiple tracks and effects.",
+      "source": "draft"
+    },
+    "app/krita": {
+      "zh": "画插画、漫画的常用选择，免费也够专业。",
+      "en": "A common choice for illustration and comics; free yet professional.",
+      "source": "draft"
+    },
+    "app/libreoffice": {
+      "zh": "完整的免费办公套件，有文档、表格、演示等组件。",
+      "en": "A complete free office suite with documents, spreadsheets and presentations.",
+      "source": "draft"
+    },
+    "app/librewolf": {
+      "zh": "默认关掉追踪和遥测的 Firefox 版本。",
+      "en": "A Firefox build with tracking and telemetry turned off by default.",
+      "source": "draft"
+    },
+    "app/thunderbird": {
+      "zh": "Mozilla 出品的免费邮件客户端，可以同时管理多个邮箱和日历。",
+      "en": "Mozilla's free email app for several accounts, with a calendar.",
+      "source": "draft"
+    },
+    "app/vlc": {
+      "zh": "几乎能播放所有音视频格式的经典播放器。",
+      "en": "A classic player for almost every audio and video format.",
+      "source": "draft"
+    },
+    "app/yubico-authenticator": {
+      "zh": "配合 YubiKey 硬件钥匙显示两步验证码。",
+      "en": "Shows two-factor codes stored on a YubiKey.",
+      "source": "draft"
+    },
+    "arduino/arduino-ide": {
+      "zh": "给 Arduino 开发板写程序、上传并查看串口输出，适合电子入门。",
+      "en": "Write, upload and monitor programs for Arduino boards; a common start in electronics.",
+      "source": "draft"
+    },
+    "audacity/audacity": {
+      "zh": "录音、剪辑音频的经典免费软件。",
+      "en": "The classic free app for recording and editing audio.",
+      "source": "draft"
+    },
+    "balena-io/etcher": {
+      "zh": "把系统镜像写入 U 盘或 SD 卡，制作启动盘。",
+      "en": "Writes OS images to USB drives or SD cards to make boot media.",
+      "source": "draft"
+    },
+    "bambulab/bambustudio": {
+      "zh": "拓竹 3D 打印机的官方切片软件，也支持其他品牌的打印机。",
+      "en": "Bambu Lab's official 3D-printing slicer, which also supports other printers.",
+      "source": "draft"
+    },
+    "bitgapp/eqmac": {
+      "zh": "给 Mac 上的所有声音加均衡器，并分别调节各应用音量。",
+      "en": "Adds a system-wide equalizer and per-app volume on Mac.",
+      "source": "draft"
+    },
+    "brave/brave-browser": {
+      "zh": "自带广告拦截的浏览器，基于 Chromium。",
+      "en": "A Chromium-based browser with built-in ad blocking.",
+      "source": "draft"
+    },
+    "browserworks/waterfox": {
+      "zh": "注重隐私的 Firefox 衍生浏览器。",
+      "en": "A privacy-minded browser built on Firefox.",
+      "source": "draft"
+    },
+    "chidiwilliams/buzz": {
+      "zh": "在自己电脑上离线把录音转成文字，也能翻译。",
+      "en": "Turns recordings into text offline on your own computer, with translation.",
+      "source": "draft"
+    },
+    "churchapps/freeshow": {
+      "zh": "给教会、活动和演出做投影演示。",
+      "en": "Presentation software for churches, events and shows.",
+      "source": "draft"
+    },
+    "cryptomator/cryptomator": {
+      "zh": "文件传到网盘之前先加密，保护隐私。",
+      "en": "Encrypts files before they reach your cloud drive.",
+      "source": "draft"
+    },
+    "darktable-org/darktable": {
+      "zh": "整理和冲印相机拍的 RAW 照片，适合需要批量调色的摄影爱好者。",
+      "en": "Organizes and develops camera RAW photos; suits hobby photographers who edit in batches.",
+      "source": "draft"
+    },
+    "dbeaver/dbeaver": {
+      "zh": "连接各种数据库，查数据、写 SQL 的通用工具。",
+      "en": "A universal tool for connecting to databases and running SQL.",
+      "source": "draft"
+    },
+    "deskflow/deskflow": {
+      "zh": "一套键盘鼠标同时控制多台电脑。",
+      "en": "Use one keyboard and mouse across several computers.",
+      "source": "draft"
+    },
+    "ente/ente": {
+      "zh": "两步验证码应用，带加密备份，换设备也不会丢。",
+      "en": "A two-factor code app with encrypted backup, so codes survive a new device.",
+      "source": "draft"
+    },
+    "ente/photos-desktop": {
+      "zh": "把照片端到端加密备份到 Ente 云端（需要注册账号）。",
+      "en": "Backs up your photos to Ente's cloud with end-to-end encryption (needs an Ente account).",
+      "source": "draft"
+    },
+    "ferdium/ferdium-app": {
+      "zh": "把 WhatsApp、Slack、Gmail 等多个网页应用放进一个窗口。",
+      "en": "Puts WhatsApp, Slack, Gmail and other web apps in one window.",
+      "source": "draft"
+    },
+    "flameshot-org/flameshot": {
+      "zh": "截图后直接画箭头、加文字、打马赛克。",
+      "en": "Take a screenshot, then add arrows, text or blur right away.",
+      "source": "draft"
+    },
+    "floorp-projects/floorp": {
+      "zh": "可高度自定义的 Firefox 衍生浏览器。",
+      "en": "A highly customizable browser built on Firefox.",
+      "source": "draft"
+    },
+    "foundry376/mailspring": {
+      "zh": "美观快速的邮件客户端，可以同时管理多个邮箱。",
+      "en": "A fast, good-looking email app for several accounts at once.",
+      "source": "draft"
+    },
+    "freecad/freecad": {
+      "zh": "免费的参数化 3D 建模软件，适合机械零件和产品设计。",
+      "en": "Free parametric 3D modeling for mechanical parts and product design.",
+      "source": "draft"
+    },
+    "fwdai/rowel": {
+      "zh": "在本地保存密码和密钥的管理器。",
+      "en": "A local-first manager for passwords and secrets.",
+      "source": "draft"
+    },
+    "godotengine/godot": {
+      "zh": "免费开源的游戏引擎，可以做 2D 和 3D 游戏。",
+      "en": "A free, open-source engine for 2D and 3D games.",
+      "source": "draft"
+    },
+    "greenshot/greenshot": {
+      "zh": "Windows 上轻巧的截图工具，可以标注后分享。",
+      "en": "A light screenshot tool for Windows with annotation and sharing.",
+      "source": "draft"
+    },
+    "handbrake/handbrake": {
+      "zh": "把视频转换成手机、电脑都能播放的格式，也能压缩体积。",
+      "en": "Converts videos to formats phones and computers can play, and shrinks file size.",
+      "source": "draft"
+    },
+    "heroic-games-launcher/heroicgameslauncher": {
+      "zh": "在一个启动器里玩 Epic、GOG 和 Amazon 的游戏。",
+      "en": "Play your Epic, GOG and Amazon games from one launcher.",
+      "source": "draft"
+    },
+    "hrydgard/ppsspp": {
+      "zh": "在电脑上玩 PSP 游戏的模拟器。",
+      "en": "An emulator for playing PSP games on your computer.",
+      "source": "draft"
+    },
+    "jannisx11/blockbench": {
+      "zh": "做低多边形 3D 模型，Minecraft 模型作者常用。",
+      "en": "Makes low-poly 3D models; popular with Minecraft model makers.",
+      "source": "draft"
+    },
+    "jasp-stats/jasp-desktop": {
+      "zh": "免费的统计分析软件，点菜单就能做 t 检验、方差分析等。",
+      "en": "Free statistics software: run t-tests, ANOVA and more from menus.",
+      "source": "draft"
+    },
+    "jeffvli/feishin": {
+      "zh": "连接自建的 Jellyfin、Navidrome 音乐库来听歌。",
+      "en": "Plays music from your own Jellyfin or Navidrome library.",
+      "source": "draft"
+    },
+    "jellyfin/jellyfin": {
+      "zh": "在自己电脑上搭建影音库，让手机、电视都能看。",
+      "en": "Turns your computer into a media library that phones and TVs can stream from.",
+      "source": "draft"
+    },
+    "jely2002/youtube-dl-gui": {
+      "zh": "youtube-dl/yt-dlp 的图形界面，粘贴链接即可下载视频。",
+      "en": "A graphical front end for youtube-dl/yt-dlp: paste a link to download a video.",
+      "source": "draft"
+    },
+    "jetbrains/intellij-community": {
+      "zh": "写 Java 和 Kotlin 的专业开发工具（开源版）。",
+      "en": "A professional IDE for Java and Kotlin (open-source edition).",
+      "source": "draft"
+    },
+    "jgraph/drawio-desktop": {
+      "zh": "画流程图、组织结构图和思维导图，不联网也能用。",
+      "en": "Draw flowcharts, org charts and mind maps; works offline.",
+      "source": "draft"
+    },
+    "keepassxreboot/keepassxc": {
+      "zh": "把所有密码加密保存在本地文件里，不依赖云端。",
+      "en": "Keeps all your passwords in an encrypted local file, with no cloud needed.",
+      "source": "draft"
+    },
+    "kicad/kicad-source-mirror": {
+      "zh": "设计电路原理图和 PCB 电路板的专业软件。",
+      "en": "Professional software for schematics and printed circuit boards.",
+      "source": "draft"
+    },
+    "kovidgoyal/calibre": {
+      "zh": "管理电子书库、转换格式，并传到电子书阅读器。",
+      "en": "Manage an e-book library, convert formats and send books to e-readers.",
+      "source": "draft"
+    },
+    "laurent22/joplin": {
+      "zh": "免费的笔记和待办，支持多设备同步，可替代印象笔记。",
+      "en": "Free notes and to-dos with sync across devices; an Evernote alternative.",
+      "source": "draft"
+    },
+    "levminer/authme": {
+      "zh": "电脑上的两步验证码应用，跨平台。",
+      "en": "A cross-platform desktop app for two-factor codes.",
+      "source": "draft"
+    },
+    "localsend/localsend": {
+      "zh": "在同一个局域网里给手机、电脑互传文件，不需要账号。",
+      "en": "Send files between phones and computers on the same network, no account needed.",
+      "source": "draft"
+    },
+    "logseq/logseq": {
+      "zh": "大纲式笔记，用双向链接把想法连起来。",
+      "en": "Outline-style notes that link ideas together with backlinks.",
+      "source": "draft"
+    },
+    "marktext/marktext": {
+      "zh": "实时预览的 Markdown 编辑器，写作界面干净。",
+      "en": "A Markdown editor with live preview and a clean writing view.",
+      "source": "draft"
+    },
+    "mhogomchungu/media-downloader": {
+      "zh": "把 yt-dlp、gallery-dl 等下载工具集中在一个图形界面里。",
+      "en": "Puts yt-dlp, gallery-dl and other downloaders behind one graphical window.",
+      "source": "draft"
+    },
+    "mifi/lossless-cut": {
+      "zh": "快速剪掉视频的片头片尾，不重新编码，画质不损失。",
+      "en": "Trims the start or end of a video quickly without re-encoding, so quality is kept.",
+      "source": "draft"
+    },
+    "mixxxdj/mixxx": {
+      "zh": "免费的 DJ 软件，用来现场混音打碟。",
+      "en": "Free DJ software for mixing tracks live.",
+      "source": "draft"
+    },
+    "mltframework/shotcut": {
+      "zh": "免费的视频剪辑软件，剪接、加文字、加转场都能做。",
+      "en": "A free video editor for cutting, titles and transitions.",
+      "source": "draft"
+    },
+    "moonlight-stream/moonlight-qt": {
+      "zh": "把另一台电脑上的游戏串流过来玩。",
+      "en": "Stream games from another PC and play them here.",
+      "source": "draft"
+    },
+    "mpc-qt/mpc-qt": {
+      "zh": "经典的 Media Player Classic 风格播放器，界面简单。",
+      "en": "A player in the classic Media Player Classic style, with a simple window.",
+      "source": "draft"
+    },
+    "mpv-player/mpv": {
+      "zh": "轻量的播放器，几乎什么格式都能播，界面极简。",
+      "en": "A lightweight player for almost any format, with a minimal window.",
+      "source": "draft"
+    },
+    "musescore/musescore": {
+      "zh": "写谱、打谱，并能播放和打印乐谱。",
+      "en": "Write, play back and print sheet music.",
+      "source": "draft"
+    },
+    "nickvisionapps/parabolic": {
+      "zh": "下载网络视频和音频，可以选择格式和画质。",
+      "en": "Downloads web video and audio, with a choice of format and quality.",
+      "source": "draft"
+    },
+    "obsproject/obs-studio": {
+      "zh": "录屏和直播的常用免费软件。",
+      "en": "The widely used free app for screen recording and live streaming.",
+      "source": "draft"
+    },
+    "onlyoffice/desktopeditors": {
+      "zh": "界面接近微软 Office，主打 Word、Excel、PPT 格式兼容。",
+      "en": "An Office-like interface built around compatibility with Word, Excel and PowerPoint files.",
+      "source": "draft"
+    },
+    "openshot/openshot-qt": {
+      "zh": "上手简单的视频剪辑软件，适合剪家庭视频。",
+      "en": "An easy-to-learn video editor for home videos.",
+      "source": "draft"
+    },
+    "orcaslicer/orcaslicer": {
+      "zh": "支持多种品牌 3D 打印机的切片软件。",
+      "en": "A slicer that supports 3D printers from many brands.",
+      "source": "draft"
+    },
+    "pavlobu/deskreen": {
+      "zh": "把平板或旧手机变成电脑的第二块屏幕，用浏览器就能连。",
+      "en": "Turns a tablet or old phone into a second screen through its web browser.",
+      "source": "draft"
+    },
+    "pdfarranger/pdfarranger": {
+      "zh": "拖动 PDF 页面来合并、拆分、旋转和裁剪。",
+      "en": "Drag PDF pages around to merge, split, rotate and crop.",
+      "source": "draft"
+    },
+    "peazip/peazip": {
+      "zh": "免费的压缩解压软件，能打开 Zip、7z、RAR 等常见格式。",
+      "en": "A free archiver that opens Zip, 7z, RAR and other common formats.",
+      "source": "draft"
+    },
+    "pintaproject/pinta": {
+      "zh": "类似 Paint.NET 的简单画图软件，适合裁剪、加字和简单修图。",
+      "en": "A simple paint program in the spirit of Paint.NET, for cropping, adding text and quick fixes.",
+      "source": "draft"
+    },
+    "qbittorrent/qbittorrent": {
+      "zh": "功能齐全、没有广告的 BT 下载软件。",
+      "en": "A full-featured, ad-free BitTorrent client.",
+      "source": "draft"
+    },
+    "qgis/qgis": {
+      "zh": "专业的地理信息系统（GIS），用来做地图和空间分析。",
+      "en": "A professional GIS for making maps and spatial analysis.",
+      "source": "draft"
+    },
+    "raspberrypi/rpi-imager": {
+      "zh": "给树莓派把系统写进 SD 卡。",
+      "en": "Writes an operating system to an SD card for a Raspberry Pi.",
+      "source": "draft"
+    },
+    "rawtherapee/rawtherapee": {
+      "zh": "免费的 RAW 照片处理软件，适合想精细调整色彩的人。",
+      "en": "Free RAW photo processing for people who want fine control over color.",
+      "source": "draft"
+    },
+    "readest/readest": {
+      "zh": "现代的电子书阅读器，支持 EPUB、PDF 等格式。",
+      "en": "A modern e-book reader for EPUB, PDF and more.",
+      "source": "draft"
+    },
+    "ruffle-rs/ruffle": {
+      "zh": "重新玩上老的 Flash 游戏和动画。",
+      "en": "Plays old Flash games and animations again.",
+      "source": "draft"
+    },
+    "rustdesk/rustdesk": {
+      "zh": "开源远程桌面，可替代 TeamViewer，方便远程帮家人处理电脑问题。",
+      "en": "Open-source remote desktop, a TeamViewer alternative for helping family with their computers.",
+      "source": "draft"
+    },
+    "sarensw/macpacker": {
+      "zh": "Mac 上的压缩包工具，不解压也能预览里面的文件。",
+      "en": "A Mac archive tool that previews files inside archives without extracting them.",
+      "source": "draft"
+    },
+    "sharex/sharex": {
+      "zh": "Windows 上功能很多的截图、录屏和上传工具。",
+      "en": "A feature-packed Windows tool for screenshots, screen recording and uploads.",
+      "source": "draft"
+    },
+    "signalapp/signal-desktop": {
+      "zh": "端到端加密的私密聊天软件，需要先在手机上注册。",
+      "en": "A private, end-to-end encrypted messenger; you sign up on your phone first.",
+      "source": "draft"
+    },
+    "siyuan-note/siyuan": {
+      "zh": "国人开发的本地优先笔记软件，支持块引用和双向链接。",
+      "en": "A local-first notes app from a Chinese team, with block references and backlinks.",
+      "source": "draft"
+    },
+    "smplayer-dev/smplayer": {
+      "zh": "功能全面的播放器，会记住每个视频上次播放到哪里。",
+      "en": "A full-featured player that remembers where you stopped each video.",
+      "source": "draft"
+    },
+    "stellarium/stellarium": {
+      "zh": "电脑上的天文馆，可以看任意时间、地点的星空。",
+      "en": "A planetarium on your computer: see the sky from any place and time.",
+      "source": "draft"
+    },
+    "streetwriters/notesnook": {
+      "zh": "端到端加密的笔记，可替代印象笔记。",
+      "en": "End-to-end encrypted notes; an Evernote alternative.",
+      "source": "draft"
+    },
+    "subtitleedit/subtitleedit": {
+      "zh": "制作、对齐和翻译字幕。",
+      "en": "Create, sync and translate subtitles.",
+      "source": "draft"
+    },
+    "tagspaces/tagspaces": {
+      "zh": "用标签整理电脑里的文件，不需要联网。",
+      "en": "Organize your files with tags, offline.",
+      "source": "draft"
+    },
+    "telegramdesktop/tdesktop": {
+      "zh": "Telegram 电脑版，消息和手机同步。",
+      "en": "Telegram on the desktop, with messages synced to your phone.",
+      "source": "draft"
+    },
+    "texstudio-org/texstudio": {
+      "zh": "写 LaTeX 论文和文档的编辑器。",
+      "en": "An editor for writing papers and documents in LaTeX.",
+      "source": "draft"
+    },
+    "torakiki/pdfsam": {
+      "zh": "拆分、合并 PDF，提取或旋转页面。",
+      "en": "Split and merge PDFs, extract or rotate pages.",
+      "source": "draft"
+    },
+    "transmission/transmission": {
+      "zh": "简洁轻量的 BT 下载软件。",
+      "en": "A clean, lightweight BitTorrent client.",
+      "source": "draft"
+    },
+    "triliumnext/trilium": {
+      "zh": "树状层级笔记，适合搭建个人知识库。",
+      "en": "Tree-structured notes for building a personal knowledge base.",
+      "source": "draft"
+    },
+    "vencord/vesktop": {
+      "zh": "第三方 Discord 电脑客户端，可以自定义。",
+      "en": "A third-party Discord desktop client you can customize.",
+      "source": "draft"
+    },
+    "vscodium/vscodium": {
+      "zh": "去掉微软遥测的 VS Code，用法一样。",
+      "en": "VS Code without Microsoft's telemetry; it works the same way.",
+      "source": "draft"
+    },
+    "xbmc/xbmc": {
+      "zh": "把电脑变成家庭影院，统一管理和播放本地影音。",
+      "en": "Turns a computer into a home theater for your own videos and music.",
+      "source": "draft"
+    },
+    "xournalpp/xournalpp": {
+      "zh": "手写笔记，或者直接在 PDF 上批注。",
+      "en": "Handwritten notes, or annotations straight onto PDFs.",
+      "source": "draft"
+    },
+    "yt-dlp/yt-dlp": {
+      "zh": "支持上千个网站的视频和音频下载工具，本身是命令行程序。",
+      "en": "Downloads video and audio from thousands of sites; it is a command-line program.",
+      "source": "draft"
+    },
+    "ytmdesktop/ytmdesktop": {
+      "zh": "用独立窗口听 YouTube Music。",
+      "en": "Listen to YouTube Music in its own window.",
+      "source": "draft"
+    },
+    "zed-industries/zed": {
+      "zh": "速度很快的代码编辑器，支持多人协作。",
+      "en": "A fast code editor with built-in collaboration.",
+      "source": "draft"
+    },
+    "zen-browser/desktop": {
+      "zh": "基于 Firefox 的简洁浏览器，标签页竖着排。",
+      "en": "A clean Firefox-based browser with vertical tabs.",
+      "source": "draft"
+    },
+    "zotero/zotero": {
+      "zh": "收集论文和网页资料，写作时自动生成参考文献。",
+      "en": "Collects papers and web pages, and builds your reference list as you write.",
+      "source": "draft"
+    }
+  }
+}

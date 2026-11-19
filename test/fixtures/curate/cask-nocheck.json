@@ -1,0 +1,10 @@
+{
+  "token": "nightly-thing",
+  "name": ["Nightly Thing"],
+  "desc": "Always the latest build (test fixture)",
+  "homepage": "https://nightly.example.org/",
+  "url": "https://nightly.example.org/latest.dmg",
+  "version": "latest",
+  "sha256": "no_check",
+  "artifacts": [{ "app": ["Nightly Thing.app"] }]
+}

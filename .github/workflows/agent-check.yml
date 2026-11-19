@@ -1,0 +1,55 @@
+# Nightly check of the agent verbs (catalog/agent-verbs.json, merged into the
+# signed catalog): on each OS, install every app that has verbs into a fresh
+# store and run each verb's `check` with a small real task. The report says
+# which verbs to hide from agents until they pass again.
+#
+# Not run yet (the repo is not public). Needs no secrets.
+name: Agent verbs
+
+on:
+  schedule:
+    - cron: '53 3 * * *'      # every night, 03:53 UTC, after the catalog build
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts
+      # the sandbox needs bubblewrap and unprivileged user namespaces (blocked by AppArmor on Ubuntu 24.04)
+      - name: Linux tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap libreoffice-writer-nogui
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: LibreOffice (Mac)
+        if: runner.os == 'macOS'
+        run: brew install --cask libreoffice
+      - name: LibreOffice (Windows)
+        if: runner.os == 'Windows'
+        run: choco install -y libreoffice-fresh --no-progress
+      - name: Run every verb's check
+        shell: bash
+        run: node tools/agent-check/check.js --catalog catalog --json agent-check-${{ runner.os }}.json --md agent-check-${{ runner.os }}.md
+      - if: always()
+        run: cat agent-check-${{ runner.os }}.md >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-check-${{ runner.os }}
+          path: agent-check-${{ runner.os }}.*

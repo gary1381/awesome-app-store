@@ -1,0 +1,11 @@
+{
+  "token": "tiler",
+  "name": ["Tiler"],
+  "desc": "Window tiling (test fixture)",
+  "homepage": "https://github.com/example/tiler",
+  "url": "https://github.com/example/tiler/releases/download/v0.9/Tiler-0.9.zip",
+  "version": "0.9",
+  "sha256": "7b9c1d3e5f7a9b4f7a1c3b9e2d8a6f0b5c7d9e1a3b5c7d9e1f3a5b7c9d1e3f5a",
+  "artifacts": [{ "app": ["Tiler.app"] }],
+  "variations": {}
+}

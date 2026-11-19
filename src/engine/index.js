@@ -5,7 +5,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { EventEmitter } from 'node:events';
-import { Paths } from './paths.js';
+import { Paths, appDirName } from './paths.js';
 import { GitHub, parseRepoRef } from './github.js';
 import { probe } from './probe.js';
 import { planCandidates } from './strategies.js';
@@ -20,10 +20,12 @@ import { parseHelp, buildArgv, isMetaOption } from './helpparse.js';
 import { grantsForArgs, sandboxAvailable } from './sandbox.js';
 import { currentPlatform, platformLabel } from './platform.js';
 import { execFile } from 'node:child_process';
+import { Curated, osKey, platformStatus, shownHere, matchQuery } from './curated.js';
 import { promisify } from 'node:util';
+import { AgentHub } from './agent-hub.js';
 
 export class Engine extends EventEmitter {
-  constructor({ root } = {}) {
+  constructor({ root, catalogDir = process.env.AAS_CATALOG_DIR || null } = {}) {
     super();
     this.paths = new Paths(root).ensure();
     this.settings = new Settings(this.paths.settings);
@@ -36,6 +38,10 @@ export class Engine extends EventEmitter {
     this.jobs = new Map();
     this.factsCache = new Map();
     this.ghReady = this.#loadGhLogin();
+    this.curatedStore = new Curated({ cacheDir: this.paths.cache, catalogDir });
+    this.curatedStore.load();
+    this.os = osKey(currentPlatform());
+    this.agent = new AgentHub(this);
   }
 
   #ghToken = null;
@@ -75,6 +81,7 @@ export class Engine extends EventEmitter {
       sandbox: sandboxAvailable(this.tools) && this.settings.get().sandbox !== false,
       rate: this.gh.rate,
       dataDir: this.paths.root,
+      downloadsDir: ['Downloads', '下载'].map((d) => path.join(os.homedir(), d)).find((d) => fs.existsSync(d)) || os.homedir(),
       installed: this.library.all().length,
     };
   }
@@ -185,8 +192,17 @@ export class Engine extends EventEmitter {
     const candidate = candidates[candidateIndex];
     if (!candidate) throw new Error('No way to install this repo was found');
     if (!candidate.available) throw new Error(candidate.reason);
-    await this.runner.stopApp(facts.id);
+    return this.#runInstall(facts, candidate, {
+      name: displayName(facts, candidate),
+      description: facts.info.description, avatar: facts.info.avatar, htmlUrl: facts.info.htmlUrl, stars: facts.info.stars,
+    });
+  }
 
+  // One install, any source. Emits job events; a failure puts back what was there.
+  async #runInstall(facts, candidate, entry, { emitError = true } = {}) {
+    if (this.jobs.has(facts.id)) throw new Error('Already installing this app');
+    const unlock = this.#lock(facts.id);
+    await this.runner.stopApp(facts.id);
     const controller = new AbortController();
     const job = { id: facts.id, strategy: candidate.strategy, startedAt: Date.now(), controller };
     this.jobs.set(facts.id, job);
@@ -194,15 +210,13 @@ export class Engine extends EventEmitter {
     emit({ type: 'begin', strategy: candidate.strategy, title: candidate.title });
     try {
       const res = await this.installer.install({ facts, candidate, onEvent: emit, signal: controller.signal });
+      const old = this.library.get(facts.id);
       const app = this.library.put({
+        ...entry,
         id: facts.id,
         owner: facts.owner,
         repo: facts.repo,
-        name: res.displayName || displayName(facts, candidate),
-        description: facts.info.description,
-        avatar: facts.info.avatar,
-        htmlUrl: facts.info.htmlUrl,
-        stars: facts.info.stars,
+        name: res.displayName && !entry.curated ? res.displayName : entry.name,
         strategy: candidate.strategy,
         strategyTitle: candidate.title,
         kind: res.launch.kind,
@@ -210,18 +224,198 @@ export class Engine extends EventEmitter {
         launch: res.launch,
         verified: res.verified,
         sizeBytes: res.sizeBytes,
-        icon: res.icon,
-        installedAt: Date.now(),
-        lastUsedAt: null,
+        icon: res.icon || entry.icon || null,
+        installedAt: old?.installedAt || Date.now(),
+        updatedAt: old ? Date.now() : null,
+        lastUsedAt: old?.lastUsedAt || null,
+        rating: old?.rating || null,
       });
       emit({ type: 'done', app });
       return app;
     } catch (err) {
-      emit({ type: 'error', message: err.message, log: err.log || '' });
+      err.code = errorCode(err);
+      if (emitError) emit({ type: 'error', message: err.message, code: err.code, log: err.log || '' });
       throw err;
     } finally {
       this.jobs.delete(facts.id);
+      unlock();
     }
+  }
+
+  // The store window, the CLI and an agent's MCP server may run at once: one
+  // install per app across all of them. A lock left by a dead process is taken over.
+  #lock(id) {
+    const file = path.join(this.paths.apps, appDirName(id) + '.lock');
+    try {
+      fs.writeFileSync(file, String(process.pid), { flag: 'wx' });
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+      const pid = Number(fs.readFileSync(file, 'utf8')) || 0;
+      let alive = false;
+      try { alive = pid > 0 && pid !== process.pid && process.kill(pid, 0); } catch { alive = false; }
+      if (alive) throw new Error('Already installing this app in another window');
+      fs.writeFileSync(file, String(process.pid));
+    }
+    return () => fs.rmSync(file, { force: true });
+  }
+
+  // --- curated catalog (simple mode) ------------------------------------------
+
+  #curatedView(a, cat) {
+    const st = platformStatus(cat, a, this.os);
+    const installed = this.library.get(a.id);
+    return {
+      id: a.id, name: a.name, name_zh: a.name_zh, summary: a.summary, summary_zh: a.summary_zh,
+      tasks: a.tasks || [], kind: a.kind, card: a.card || null, icon: a.icon, usage: a.usage, score: a.score,
+      shown: shownHere(cat, a, this.os), available: st.available, verified: st.verified, checked: st.checked,
+      installed: Boolean(installed), update: Boolean(installed && st.version && installed.version !== st.version && installed.curated),
+    };
+  }
+
+  curated() {
+    const cat = this.curatedStore.current;
+    if (!cat) return { ok: false, error: this.curatedStore.error, tasks: this.curatedStore.tasks, apps: [] };
+    return {
+      ok: true, source: this.curatedStore.source, generatedAt: cat.generatedAt, os: this.os,
+      verifiedHere: cat.verification?.[this.os] || null,
+      tasks: this.curatedStore.tasks,
+      apps: cat.apps.map((a) => this.#curatedView(a, cat)),
+    };
+  }
+
+  curatedApp(id) {
+    const cat = this.curatedStore.current;
+    const a = this.curatedStore.get(id);
+    if (!cat || !a) throw new Error('This app is not in the catalog');
+    const p = a.platforms?.[this.os];
+    return {
+      ...a,
+      ...this.#curatedView(a, cat),
+      platforms: Object.fromEntries(Object.entries(a.platforms || {}).map(([os, v]) => [os, { source: v.source, version: v.recipe?.version, verified: v.verified?.ok ?? null }])),
+      plan: p?.recipe ? p.recipe.steps.map(describeStep) : [],
+      size: p?.recipe ? p.recipe.steps.reduce((n, s) => n + (s.size || 0), 0) || null : null,
+    };
+  }
+
+  // Pinned recipe first; if it fails and the project is on GitHub, try the
+  // routes the store can infer, so the user sees one "Install" that works.
+  async installCurated(id) {
+    const a = this.curatedStore.get(id);
+    if (!a) throw new Error('This app is not in the catalog');
+    const [owner, repo] = a.id.split('/');
+    const facts = { id: a.id, owner, repo, info: { description: a.summary, htmlUrl: a.homepage, avatar: a.icon } };
+    const entry = {
+      curated: true, name: a.name, name_zh: a.name_zh, description: a.summary, summary_zh: a.summary_zh,
+      avatar: a.icon, icon: null, htmlUrl: a.homepage || (a.github ? `https://github.com/${a.github}` : null), github: a.github || null,
+    };
+    const p = a.platforms?.[this.os];
+    let firstErr = null;
+    if (p?.recipe) {
+      const candidate = { recipe: p.recipe, pinned: true, strategy: p.recipe.strategy, title: 'Verified recipe', version: p.recipe.version };
+      try { return await this.#runInstall(facts, candidate, entry, { emitError: !a.github }); } catch (err) { firstErr = err; }
+    }
+    if (a.github && firstErr?.code !== 'cancelled') {
+      try {
+        const d = await this.details(a.github);
+        for (const c of d.candidates.filter((x) => x.available).slice(0, 2)) {
+          this.emit('event', { channel: 'job', appId: a.id, type: 'retry', title: c.title });
+          try {
+            await this.install(a.github, c.index);
+            return this.library.update(a.id, { curated: true, name: a.name, name_zh: a.name_zh, summary_zh: a.summary_zh, avatar: a.icon });
+          } catch (err) { firstErr ||= err; }
+        }
+      } catch (err) { firstErr ||= err; }
+    }
+    const err = firstErr || new Error('There is no version of this app for this computer yet');
+    err.code ||= errorCode(err);
+    this.emit('event', { channel: 'job', appId: a.id, type: 'error', message: err.message, code: err.code, log: err.log || '' });
+    throw err;
+  }
+
+  // One after another: an onboarding pick, or a school/company app list.
+  async installMany(ids) {
+    const results = [];
+    for (const id of ids) {
+      try {
+        const app = this.curatedStore.get(id) ? await this.installCurated(id) : await this.install(id);
+        results.push({ id, ok: true, name: app.name });
+      } catch (err) {
+        results.push({ id, ok: false, code: err.code || errorCode(err), error: err.message });
+      }
+    }
+    return results;
+  }
+
+  assistant(query) {
+    const cat = this.curatedStore.current;
+    if (!cat) return { tasks: [], apps: [] };
+    const shown = cat.apps.filter((a) => shownHere(cat, a, this.os));
+    return matchQuery(query, this.curatedStore.tasks, shown);
+  }
+
+  async refreshCatalog() {
+    const url = this.settings.get().catalogUrl;
+    if (!url) return { ok: false, reason: 'no catalog address set' };
+    await this.curatedStore.refresh(url);
+    return { ok: true, generatedAt: this.curatedStore.current?.generatedAt, source: this.curatedStore.source };
+  }
+
+  // Every installed app at its newest version; each one rolls back on failure.
+  async updateAll() {
+    const out = [];
+    for (const app of this.library.all()) {
+      try {
+        const c = this.curatedStore.get(app.id);
+        const pinned = c?.platforms?.[this.os]?.recipe;
+        if (app.curated && pinned) {
+          if (pinned.version === app.version) { out.push({ id: app.id, status: 'current' }); continue; }
+          await this.installCurated(app.id);
+          out.push({ id: app.id, status: 'updated', version: pinned.version });
+          continue;
+        }
+        const u = await this.checkUpdate(app.id);
+        if (!u?.update) { out.push({ id: app.id, status: 'current' }); continue; }
+        const d = await this.details(`${app.owner}/${app.repo}`);
+        const idx = d.candidates.find((x) => x.strategy === app.strategy && x.available)?.index ?? 0;
+        await this.install(`${app.owner}/${app.repo}`, idx);
+        out.push({ id: app.id, status: 'updated', version: u.latest });
+      } catch (err) {
+        out.push({ id: app.id, status: 'failed', code: err.code || errorCode(err), error: err.message });
+      }
+    }
+    return out;
+  }
+
+  rate(id, value) {
+    if (!['good', 'bad', 'later'].includes(value)) throw new Error('Unknown rating');
+    return this.library.update(id, value === 'later' ? { rateAfter: Date.now() + 7 * 86_400_000 } : { rating: value, ratedAt: Date.now() });
+  }
+
+  // A problem report with nothing personal in it: no home path, no tokens.
+  async report(id) {
+    const app = this.library.get(id) || { id };
+    const log = await this.logs(id).catch(() => '');
+    const plat = currentPlatform();
+    const text = [
+      `Awesome App Store problem report`,
+      `app: ${id}${app.version ? ' ' + app.version : ''}`,
+      `route: ${app.strategy || '-'}`,
+      `computer: ${platformLabel(plat)} (${plat.os}/${plat.arch}${plat.libc ? '/' + plat.libc : ''})`,
+      `catalog: ${this.curatedStore.current?.generatedAt || '-'} (${this.curatedStore.source || 'none'})`,
+      '',
+      log.slice(-12_000),
+    ].join('\n');
+    return scrub(text);
+  }
+
+  exportList() {
+    return { schema: 1, kind: 'awesome-app-store-list', exportedAt: new Date().toISOString(), apps: this.library.all().map((a) => a.id) };
+  }
+
+  async installList(list) {
+    const ids = Array.isArray(list) ? list : list?.apps;
+    if (!Array.isArray(ids) || !ids.every((x) => typeof x === 'string' && /^[\w.-]+\/[\w.-]+$/.test(x))) throw new Error('This is not an app list');
+    return this.installMany(ids.slice(0, 200));
   }
 
   cancel(id) {
@@ -360,6 +554,11 @@ export class Engine extends EventEmitter {
     if (Number.isInteger(patch.cpuCores) && patch.cpuCores >= 1) allowed.cpuCores = patch.cpuCores;
     if (typeof patch.sandbox === 'boolean') allowed.sandbox = patch.sandbox;
     if (typeof patch.useGhLogin === 'boolean') allowed.useGhLogin = patch.useGhLogin;
+    if (['simple', 'advanced'].includes(patch.mode)) allowed.mode = patch.mode;
+    if (['auto', 'zh', 'en'].includes(patch.lang)) allowed.lang = patch.lang;
+    if (typeof patch.onboarded === 'boolean') allowed.onboarded = patch.onboarded;
+    if (typeof patch.catalogUrl === 'string' && (patch.catalogUrl === '' || /^https:\/\/[^\s]+$/.test(patch.catalogUrl))) allowed.catalogUrl = patch.catalogUrl.trim();
+    if (Array.isArray(patch.mirrors)) allowed.mirrors = patch.mirrors.map((m) => String(m).trim()).filter((m) => /^https?:\/\/[^\s]+$/.test(m)).slice(0, 5);
     if (Array.isArray(patch.awesomeLists)) allowed.awesomeLists = patch.awesomeLists.filter((x) => parseRepoRef(x)).slice(0, 30);
     this.settings.set(allowed);
     if ('githubToken' in allowed) this.gh.token = this.#token();
@@ -378,6 +577,12 @@ export class Engine extends EventEmitter {
     return this.library.update(id, typeof sandbox === 'boolean' ? { sandbox } : {});
   }
 
+  // --- AI agents (Settings → AI agents) -----------------------------------------
+
+  agentStatus() { return this.agent.status(); }
+  setAgentSettings(patch) { return this.agent.setSettings(patch); }
+  answerAgentRequest(id, allow) { return this.agent.answer(id, allow); }
+
   async shutdown() {
     await this.runner.stopAll();
   }
@@ -392,9 +597,32 @@ function displayName(facts, candidate) {
   return pkg && !GENERIC_REPO.test(pkg) ? pkg : facts.owner;
 }
 
+// Plain-language error classes; the UI words them for people.
+export function errorCode(err) {
+  const m = `${err?.code || ''} ${err?.message || ''} ${err?.cause?.code || ''}`;
+  if (/Cancelled|AbortError/i.test(m)) return 'cancelled';
+  if (/ENOSPC|no space/i.test(m)) return 'disk';
+  if (/Checksum mismatch/i.test(m)) return 'checksum';
+  if (/rate limit/i.test(m)) return 'busy';
+  if (/EACCES|EPERM|permission denied/i.test(m)) return 'permission';
+  if (/no program for this computer|no version of this app|No way to install|not available/i.test(m)) return 'unsupported';
+  if (/ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|fetch failed|Cannot reach|Download failed|socket|network/i.test(m)) return 'network';
+  return 'unknown';
+}
+
+function scrub(text) {
+  const home = os.homedir();
+  return text.split(home).join('~')
+    .replace(/(gh[pousr]_|github_pat_)[A-Za-z0-9_]{10,}/g, '[token]')
+    .replace(/(Bearer|token)\s+[A-Za-z0-9._-]{12,}/gi, '$1 [token]')
+    .replace(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, '[email]');
+}
+
 // Methods the UI may call over IPC / HTTP. Anything else is refused.
 export const PUBLIC_METHODS = [
   'status', 'home', 'search', 'awesomeList', 'details', 'install', 'cancel', 'uninstall', 'installedApps', 'checkUpdate',
   'exportRecipe', 'importRecipe', 'launch', 'stop', 'runs', 'runInfo', 'input', 'cliHelp', 'cliRun', 'terminalCommand', 'logs',
   'getSettings', 'setSettings', 'setAppOptions',
+  'curated', 'curatedApp', 'installCurated', 'installMany', 'assistant', 'refreshCatalog', 'updateAll', 'rate', 'report',
+  'exportList', 'installList', 'agentStatus', 'setAgentSettings', 'answerAgentRequest',
 ];

@@ -5,7 +5,7 @@
   const fromHash = location.hash.match(/[#&]t=([\w-]+)/);
   if (fromHash) {
     sessionStorage.setItem('aas-token', fromHash[1]);
-    history.replaceState(null, '', location.pathname + '#/discover');
+    history.replaceState(null, '', location.pathname); // app.js picks the start page by mode
   }
   const token = sessionStorage.getItem('aas-token') || '';
 

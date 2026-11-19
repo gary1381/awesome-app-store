@@ -20,12 +20,13 @@
     "cli": "node src/cli/aas.js",
     "test": "node --test test/*.test.js",
     "test:e2e": "node --test test/e2e/*.test.js",
-    "dist": "electron-builder --linux AppImage deb",
-    "dist:win": "electron-builder --win nsis",
-    "dist:mac": "electron-builder --mac dmg"
+    "dist": "electron-builder --linux AppImage deb --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never"
   },
   "dependencies": {
     "dompurify": "^3.4.18",
+    "electron-updater": "6.8.11",
     "extract-zip": "^2.0.1",
     "marked": "^18.2.1"
   },
@@ -36,6 +37,11 @@
   "build": {
     "appId": "io.github.awesomeappstore",
     "productName": "Awesome App Store",
+    "copyright": "Copyright © 2026 Gary",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "files": [
       "src/**",
       "catalog/**",
@@ -44,6 +50,14 @@
     ],
     "asarUnpack": [
       "catalog/**"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "gary1381",
+        "repo": "awesome-app-store",
+        "releaseType": "draft"
+      }
     ],
     "linux": {
       "target": [
@@ -54,18 +68,8 @@
       "icon": "build/icon.png",
       "maintainer": "Awesome App Store"
     },
-    "win": {
-      "target": "nsis",
-      "icon": "build/icon.png"
-    },
-    "mac": {
-      "target": "dmg",
-      "icon": "build/icon.png",
-      "category": "public.app-category.developer-tools"
-    },
-    "nsis": {
-      "oneClick": true,
-      "perMachine": false
+    "appImage": {
+      "artifactName": "AwesomeAppStore-${version}-${arch}.${ext}"
     },
     "deb": {
       "depends": [
@@ -73,6 +77,65 @@
         "libxtst6",
         "libnss3"
       ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Awesome App Store",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "en_US",
+        "zh_CN"
+      ],
+      "artifactName": "AwesomeAppStore-Setup-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "artifactName": "AwesomeAppStore-${version}-mac-${arch}.${ext}",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": true,
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Awesome App Store opens Terminal for you when you choose Open in Terminal."
+      }
+    },
+    "dmg": {
+      "writeUpdateInfo": false
     }
   }
 }

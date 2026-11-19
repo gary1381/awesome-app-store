@@ -1,0 +1,10 @@
+{
+    "version": "2.0",
+    "description": "Ships only an installer (test fixture).",
+    "homepage": "https://setup.example.org/",
+    "license": "MIT",
+    "url": "https://setup.example.org/app-2.0-setup.exe#/dl.7z",
+    "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+    "installer": { "script": "Expand-7zipArchive \"$dir\\dl.7z\" \"$dir\"" },
+    "shortcuts": [["app.exe", "Setup App"]]
+}

@@ -1,0 +1,23 @@
+{
+    "version": "1.4.2",
+    "description": "A painting program (test fixture shaped like a Scoop Extras manifest).",
+    "homepage": "https://paint.example.org/",
+    "license": "GPL-3.0-or-later",
+    "architecture": {
+        "64bit": {
+            "url": "https://download.example.org/paint/1.4.2/paint-x64-1.4.2.zip",
+            "hash": "4f7a1c3b9e2d8a6f0b5c7d9e1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b",
+            "extract_dir": "paint-x64-1.4.2"
+        },
+        "32bit": {
+            "url": "https://download.example.org/paint/1.4.2/paint-x86-1.4.2.zip",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "extract_dir": "paint-x86-1.4.2"
+        }
+    },
+    "bin": "bin\\paint.exe",
+    "shortcuts": [["bin\\paint.exe", "Paint Example"]],
+    "persist": "settings",
+    "checkver": { "github": "https://github.com/example/paint" },
+    "autoupdate": { "architecture": { "64bit": { "url": "https://download.example.org/paint/$version/paint-x64-$version.zip" } } }
+}
