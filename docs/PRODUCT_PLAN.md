@@ -109,6 +109,9 @@ None of these can be done from here: each needs your account, money, or a decisi
 | | AI assistant | offline matcher done; model needs item 7 |
 | **3** | community recipes (people add apps through pull requests to `overrides.json`) | the file format exists; no review flow yet |
 | | batch deploy for schools and companies | export/import of app lists done; no admin console |
+| **Phones** (Gary, 11-21) | Android: a separate small app that reads a signed catalog of Android APKs and hands each one to the system installer, which asks the user to confirm every install and update (like Obtainium) | not started |
+| | iPhone: no installer (iOS lets no app download and run programs); at most a list of recommendations that opens the App Store | not started |
+| | the desktop store stays on Electron; a different framework (Tauri, Flutter) would not change these phone rules | decided |
 
 ## 6. Known gaps
 
