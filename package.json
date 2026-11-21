@@ -1,6 +1,7 @@
 {
   "name": "awesome-app-store",
   "productName": "Awesome App Store",
+  "desktopName": "awesome-app-store.desktop",
   "version": "0.1.0",
   "description": "Find, install and use open-source apps from GitHub with one click.",
   "homepage": "https://github.com/gary1381/awesome-app-store",
@@ -66,7 +67,8 @@
       ],
       "category": "Utility",
       "icon": "build/icon.png",
-      "maintainer": "Awesome App Store"
+      "maintainer": "Awesome App Store",
+      "syncDesktopName": true
     },
     "appImage": {
       "artifactName": "AwesomeAppStore-${version}-${arch}.${ext}"
