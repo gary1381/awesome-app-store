@@ -33,9 +33,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    env:
-      CURATE_CACHE: ${{ runner.temp }}/curate-cache
     steps:
+      # the runner context is not available in job-level env, so set it here
+      - run: echo "CURATE_CACHE=$RUNNER_TEMP/curate-cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
