@@ -88,6 +88,8 @@ test('per-OS verb parts, and sensitive apps start off with no generic verbs', ()
 test('verbs run in a new workspace folder and say what came out', { skip: !unix }, async () => {
   const { ws, engine } = agentStore();
   const hub = engine.agent;
+  // without bubblewrap (macOS) the generic "run" verb needs the user's opt-in
+  if (!sandboxAvailable(engine.tools)) hub.setSettings({ anyCommand: { app: 'test/tool', on: true } });
   fs.writeFileSync(path.join(ws, 'notes.txt'), 'one two three four');
 
   const count = await hub.run('test/tool', 'count_words', { file: 'notes.txt' }, { client: 'test' });

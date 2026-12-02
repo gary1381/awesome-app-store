@@ -335,7 +335,7 @@ test('signature: sign and verify round trip; any change breaks it', () => {
   const keyFile = path.join(dir, 'k', 'catalog-ed25519.pem');
   const pubFile = path.join(dir, 'pub.pem');
   const key = loadSigningKey({ keyFile, pubFile, env: {} });
-  assert.equal((fs.statSync(keyFile).mode & 0o777).toString(8), '600');
+  if (process.platform !== 'win32') assert.equal((fs.statSync(keyFile).mode & 0o777).toString(8), '600');
   const bytes = Buffer.from('{"schema":1,"apps":[]}\n');
   const sig = signBytes(bytes, key);
   const pub = fs.readFileSync(pubFile, 'utf8');

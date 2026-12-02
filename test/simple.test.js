@@ -8,10 +8,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { Engine, errorCode } from '../src/engine/index.js';
-import { Curated, matchQuery, shownHere } from '../src/engine/curated.js';
+import { Curated, matchQuery, shownHere, osKey } from '../src/engine/curated.js';
+import { currentPlatform } from '../src/engine/platform.js';
 import { validateRecipe } from '../src/engine/recipe.js';
 import { mirrorUrl } from '../src/engine/installer.js';
 import { writeCatalog, sampleCatalog } from './helpers/catalog.js';
+
+// the fake recipes are for this computer's OS
+const HERE_OS = osKey(currentPlatform());
 
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 const TASKS = JSON.parse(fs.readFileSync(new URL('../catalog/tasks.json', import.meta.url))).tasks;
@@ -74,7 +78,7 @@ test('plain error codes', () => {
 
 // A curated app whose pinned recipe downloads from a non-GitHub host, through a
 // mirror that is down: the install falls back to the original host and checks the hash.
-test('installs a curated app, skips a broken mirror, updates, rates, reports', async (t) => {
+test('installs a curated app, skips a broken mirror, updates, rates, reports', { skip: process.platform === 'win32' && 'the fake program is a shell script' }, async (t) => {
   const work = tmp('aas-cur-');
   const stage = path.join(work, 'stage', 'tool-1.0');
   fs.mkdirSync(stage, { recursive: true });
@@ -92,14 +96,14 @@ test('installs a curated app, skips a broken mirror, updates, rates, reports', a
   const cat = sampleCatalog();
   const app = (sha256) => ({
     id: 'app/tool', name: 'Tool', summary: 'A tool', tasks: ['system'], kind: 'cli', license: 'MIT', usage: 'low', score: 0.1,
-    platforms: { linux: { source: 'test', verified: { ok: true }, recipe: { schema: 1, repo: 'app/tool', strategy: 'pinned-test', version: '1.0', steps: [
+    platforms: { [HERE_OS]: { source: 'test', verified: { ok: true }, recipe: { schema: 1, repo: 'app/tool', strategy: 'pinned-test', version: '1.0', steps: [
       { type: 'download', url, file: 'tool.tar.gz', sha256, size: bytes.length },
       { type: 'extract', file: 'tool.tar.gz' },
       { type: 'find-entry', entry: 'tool-1.0/tool', kind: 'cli' },
     ], launch: { kind: 'cli' } } } },
   });
   cat.apps.push(app(sha), { ...app('c'.repeat(64)), id: 'app/badtool' });
-  cat.apps.at(-1).platforms.linux.recipe.repo = 'app/badtool';
+  cat.apps.at(-1).platforms[HERE_OS].recipe.repo = 'app/badtool';
   const engine = new Engine({ root: tmp('aas-home-'), catalogDir: writeCatalog(tmp('aas-cat-'), cat) });
   await engine.setSettings({ mirrors: ['https://mirror.example.cn/aas'] });
 

@@ -13,6 +13,11 @@ import { keyFor } from '../tools/mirror/lib.js';
 import { createMirror } from '../tools/mirror/server.js';
 import { prefetch } from '../tools/mirror/prefetch.js';
 import { writeCatalog, sampleCatalog } from './helpers/catalog.js';
+import { osKey } from '../src/engine/curated.js';
+import { currentPlatform } from '../src/engine/platform.js';
+
+// the fake recipes are for this computer's OS
+const HERE_OS = osKey(currentPlatform());
 
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -31,7 +36,7 @@ function catalogWith(bytes) {
   const cat = sampleCatalog();
   const app = (id, url, sha256) => ({
     id, name: id, summary: 'A tool', tasks: ['system'], kind: 'cli', license: 'MIT', usage: 'low', score: 0.1,
-    platforms: { linux: { source: 'test', verified: { ok: true }, recipe: { schema: 1, repo: id, strategy: 'pinned-test', version: '1.0', steps: [
+    platforms: { [HERE_OS]: { source: 'test', verified: { ok: true }, recipe: { schema: 1, repo: id, strategy: 'pinned-test', version: '1.0', steps: [
       { type: 'download', url, file: 'tool.tar.gz', sha256, size: bytes.length },
       { type: 'extract', file: 'tool.tar.gz' },
       { type: 'find-entry', entry: 'tool-1.0/tool', kind: 'cli' },
@@ -110,7 +115,7 @@ test('prefetch fills a static mirror and skips what is already there', async () 
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).cached, 1);
 });
 
-test('the app installs a curated app through the mirror without touching the origin', async (t) => {
+test('the app installs a curated app through the mirror without touching the origin', { skip: process.platform === 'win32' && 'the fake program is a shell script' }, async (t) => {
   const bytes = toolTarball();
   const { fetchImpl } = origin(bytes);
   const catDir = catalogWith(bytes);

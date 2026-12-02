@@ -1,0 +1,7 @@
+# LF everywhere, so Windows checkouts read the same bytes as Linux.
+* text=auto eol=lf
+# Signed files must stay byte-for-byte as signed: never convert them.
+catalog/curated.json -text
+catalog/*.sig -text
+catalog/*.pem -text
+*.png binary

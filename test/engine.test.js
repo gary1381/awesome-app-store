@@ -273,7 +273,7 @@ test('repo refs and trust report', () => {
 // ---------- installer, offline ----------
 // A fake GitHub release: a tar.gz holding a shell-script "program", served by a
 // stubbed fetch. Exercises download → sha256 → extract → find-entry → prove.
-test('installs a release archive, verifies it, and rolls back on a bad checksum', async (t) => {
+test('installs a release archive, verifies it, and rolls back on a bad checksum', { skip: process.platform === 'win32' && 'the fake program is a shell script' }, async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aas-inst-'));
   const stage = path.join(tmp, 'stage', 'tool-1.0');
   fs.mkdirSync(stage, { recursive: true });
@@ -343,7 +343,7 @@ test('an app page tells a list from an app', async (t) => {
   await engine.shutdown();
 });
 
-test('GitHub CLI login: opt-in, in memory, sent only to the API', async (t) => {
+test('GitHub CLI login: opt-in, in memory, sent only to the API', { skip: process.platform === 'win32' && 'the fake program is a shell script' }, async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aas-ghcli-'));
   const bin = path.join(tmp, 'bin');
   fs.mkdirSync(bin);
