@@ -1,6 +1,6 @@
 # Open-source plan
 
-Status on 2026-12-01: the decisions in §2 are accepted, and phase A is done except A12 (Gary's offline key backup). Nothing is published: the repo has no remote, and `gary1381/awesome-app-store` does not exist on GitHub.
+Status on 2026-12-02: phases A and B are done, and C1 (first CI on three systems) passed. The repo is public at https://github.com/gary1381/awesome-app-store. Next: C2 (first catalog run) and C3 (tag v0.1.0).
 
 The goal: publish the code, the catalog pipeline and the signed catalog on GitHub, and let other people report problems, suggest apps and send fixes, while keeping the signing key and the release process safe.
 
@@ -50,10 +50,10 @@ Steps marked **Claude** can be done in this checkout without an account. Steps m
 | A9 | Workflow safety review: pull requests from forks use `pull_request` (no secrets), never `pull_request_target`; the signing job runs only on `main` / schedule inside the `catalog-signing` environment; least `permissions:` per job | Claude | done: signing job runs only on `main`, in the `catalog-signing` environment; `ci.yml` has no secrets and a read-only token and fails a pull request that edits the signed files |
 | A10 | Rename "What needs Gary" in PRODUCT_PLAN to "What needs the maintainer" and move purchase notes to a short "Funding needs" section | Claude | done (renamed; purchase notes left in place) |
 | A11 | Rewrite commit authors (D3), then re-run the secret scan on the rewritten history | Claude, after Gary agrees | done |
-| A12 | Back up `.keys/catalog-ed25519.pem` and move `.keys/catalog-ed25519-backup.pem` offline (keep no copy of the backup key on this computer) (password manager or encrypted USB). **If this key is lost, installed stores can never accept a new catalog** | Gary | **open: Gary** |
+| A12 | Back up `.keys/catalog-ed25519.pem` and move `.keys/catalog-ed25519-backup.pem` offline (keep no copy of the backup key on this computer) (password manager or encrypted USB). **If this key is lost, installed stores can never accept a new catalog** | Gary | done (Gary, 2026-12-02) |
 | A13 | Add a second, offline "backup" public key that the app also accepts, so a lost or leaked main key can be replaced by a store update instead of breaking every install | Claude (code), Gary (keeps the backup key) | done: `catalog/catalog-key-backup.pub.pem`; the private half is in `.keys/catalog-ed25519-backup.pem` until Gary moves it offline |
 
-### Phase B: create the GitHub repo (about an hour, Gary)
+### Phase B: create the GitHub repo (done 2026-12-02)
 
 | # | Step |
 |---|---|
@@ -69,7 +69,7 @@ Steps marked **Claude** can be done in this checkout without an account. Steps m
 
 | # | Step |
 |---|---|
-| C1 | Watch the first CI run on all three OSes; fix what fails on Windows/Mac (expected: path and shell differences in tests) |
+| C1 | Watch the first CI run on all three OSes; fix what fails on Windows/Mac (expected: path and shell differences in tests). **Done 2026-12-02**: a CRLF checkout broke the catalog signature on Windows (fixed with `.gitattributes`); tests that assumed Linux now use the current OS or skip on Windows; all three are now required checks |
 | C2 | Run the nightly catalog workflow once by hand; approve the signing step |
 | C3 | Tag `v0.1.0`; the release workflow builds a **draft** release. Check the files, then publish it (the self-update feed reads published releases only) |
 | C4 | Mark the release "preview"; list what is not tested (Windows/Mac, see PRODUCT_PLAN §6) |
