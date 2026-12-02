@@ -72,11 +72,8 @@ jobs:
       - name: Install
         run: npm ci
 
-      # The tests have only been run on Linux so far; on Windows/macOS a failure shows as a
-      # warning instead of blocking the release. Make them blocking once they pass there.
       - name: Test
         run: npm test
-        continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
 
       - name: Build, sign when possible, publish on a tag
         shell: bash

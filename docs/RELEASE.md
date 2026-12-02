@@ -99,7 +99,7 @@ Without it the Mac build is only ad-hoc signed. macOS refuses to open it ("can't
 | `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | macOS notarization with an API key (takes precedence over the Apple ID) |
 | `GITHUB_TOKEN` | Built in, nothing to add. Creates the draft release and uploads files |
 
-Secrets are only given to the build step, not to `npm ci`, so dependency install scripts never see them. On Windows and macOS, `npm test` doesn't block the release yet: a failure there shows as a warning, because the tests have only been run on Linux so far. Once they pass on those systems, remove `continue-on-error` in the workflow.
+Secrets are only given to the build step, not to `npm ci`, so dependency install scripts never see them. `npm test` blocks the release on all three systems (it has passed on GitHub's Windows and macOS runners since 2026-12-02).
 
 ### 5. China (store downloads not mirrored yet)
 
