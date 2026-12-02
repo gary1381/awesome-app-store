@@ -1,6 +1,7 @@
 // Offline tests for the curation pipeline (tools/curate): node --test test/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -348,6 +349,30 @@ test('signature: sign and verify round trip; any change breaks it', () => {
   assert.equal(verifyCatalog(fs.readFileSync(cat), fs.readFileSync(cat + '.sig', 'utf8'), pub), true);
   // a CI run without the secret refuses to invent a key
   assert.throws(() => loadSigningKey({ keyFile: path.join(dir, 'none.pem'), pubFile: path.join(dir, 'p2.pem'), env: { CI: 'true' } }), /CATALOG_SIGNING_KEY/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('signature: the offline backup key signs too, and the app accepts either key', async () => {
+  const { readPublicKeys, verifySignature } = await import('../src/engine/curated.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'curate-backup-'));
+  const keyFile = path.join(dir, 'main.pem');
+  const pubFile = path.join(dir, 'catalog-key.pub.pem');
+  const backupPubFile = path.join(dir, 'catalog-key-backup.pub.pem');
+  loadSigningKey({ keyFile, pubFile, backupPubFile, env: {} });
+  const backup = crypto.generateKeyPairSync('ed25519');
+  const backupPem = backup.privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const bytes = Buffer.from('{"schema":1,"apps":[]}\n');
+  // without its public half committed, the backup key is refused
+  assert.throws(() => loadSigningKey({ keyFile, pubFile, backupPubFile, env: { CATALOG_SIGNING_KEY: backupPem } }), /does not match/);
+  fs.writeFileSync(backupPubFile, backup.publicKey.export({ type: 'spki', format: 'pem' }));
+  const sig = signBytes(bytes, loadSigningKey({ keyFile, pubFile, backupPubFile, env: { CATALOG_SIGNING_KEY: backupPem } }));
+  const keys = readPublicKeys(dir);
+  assert.equal(keys.length, 2);
+  assert.equal(verifySignature(bytes, sig, keys), true);
+  assert.equal(verifySignature(bytes, sig, keys[0]), false, 'the main key alone does not verify a backup signature');
+  // a stranger's key is still refused
+  const other = crypto.generateKeyPairSync('ed25519');
+  assert.equal(verifySignature(bytes, signBytes(bytes, other.privateKey), keys), false);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

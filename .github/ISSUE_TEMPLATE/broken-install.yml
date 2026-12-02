@@ -1,0 +1,39 @@
+name: Broken install / 装不上或打不开
+description: An app from the store does not install, open or work. / 商店里的某个软件装不上、打不开或不能用。
+labels: [install]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App / 软件
+      placeholder: KeePassXC
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer / 电脑系统
+      options:
+        - Linux
+        - Windows
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: osversion
+    attributes:
+      label: System version / 系统版本
+      placeholder: Ubuntu 22.04, Windows 11 23H2, macOS 15 (Apple chip)
+  - type: textarea
+    id: report
+    attributes:
+      label: Problem report / 问题报告
+      description: When an install fails, click "Copy problem report" and paste it here. It has no user name, passwords or file contents. / 安装失败时点"复制问题报告"，粘贴到这里。报告里没有用户名、密码或文件内容。
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / 发生了什么
+      description: What you clicked and what you saw. A screenshot helps. / 你点了什么，看到了什么，有截图更好。

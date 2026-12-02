@@ -11,13 +11,13 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
-import { verifySignature } from '../../src/engine/curated.js';
+import { verifySignature, readPublicKeys } from '../../src/engine/curated.js';
 
 // The signed catalog in a directory (curated.json, .sig, catalog-key.pub.pem).
 export function readCatalog(dir) {
   const bytes = fs.readFileSync(path.join(dir, 'curated.json'));
   const sig = fs.readFileSync(path.join(dir, 'curated.json.sig'), 'utf8');
-  const pub = fs.readFileSync(path.join(dir, 'catalog-key.pub.pem'), 'utf8');
+  const pub = readPublicKeys(dir);
   if (!verifySignature(bytes, sig, pub)) throw new Error(`${dir}/curated.json: signature does not match`);
   return JSON.parse(bytes.toString('utf8'));
 }

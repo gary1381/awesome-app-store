@@ -115,7 +115,10 @@ Each app gets 1–3 of the 19 tasks in `catalog/tasks.json`:
 
 1. Pool: passed all gates, has a task, a desktop GUI app, not excluded.
    Excluded by default: VPN/proxy clients and cryptocurrency wallets (the
-   `excludeWords` pattern; legal and money risk for the target users), and
+   `excludeWords` pattern; legal and money risk for the target users: in some
+   countries, China among them, distributing VPN and proxy clients is
+   restricted, and a wallet installed by someone who doesn't understand it can
+   lose real money), and
    repos younger than a year (`minAgeDays`; e.g. a family of two-month-old
    "clean-room" office/photo apps with tens of thousands of stars). An editor
    can bring one back with `include`. `exclude` lists single apps with the
@@ -130,6 +133,9 @@ Each app gets 1–3 of the 19 tasks in `catalog/tasks.json`:
    client turns it into a "paste a link → download" card).
 5. Each picked GitHub app is probed (3 REST calls) for its real recipes; an
    app whose guess fails drops out and the next one moves up (up to 8 rounds).
+
+   These rules only shape simple mode's catalog. Advanced mode installs any
+   GitHub project the user opens, without these filters.
 
 ## Pinned recipes
 
@@ -166,6 +172,30 @@ Ed25519 into `catalog/curated.json.sig` (base64). The private key is
 secret `CATALOG_SIGNING_KEY`. On first use outside CI a key pair is made and
 the public key written to `catalog/catalog-key.pub.pem`; afterwards a key that
 does not match the committed public key is refused, and CI never makes a key.
+
+### Signing keys
+
+| Key | Private half | Public half (in the app) | Used for |
+|---|---|---|---|
+| main | `.keys/catalog-ed25519.pem`, and the `CATALOG_SIGNING_KEY` secret in the GitHub environment `catalog-signing` | `catalog/catalog-key.pub.pem` | every catalog |
+| backup | `.keys/catalog-ed25519-backup.pem`, then **offline only** (password manager or encrypted USB); never in CI | `catalog/catalog-key-backup.pub.pem` | only when the main key is lost or leaked |
+
+The app and the mirror accept a catalog signed by either key. Keys are read
+only from the bundled catalog folder, never from a fetched copy, so a new key
+reaches users only through a store update.
+
+If the main key is lost or leaked:
+
+1. Make a new main key pair; commit its public half as `catalog/catalog-key.pub.pem`.
+2. Sign one catalog with the backup key
+   (`CATALOG_SIGNING_KEY="$(cat backup.pem)" node tools/curate/sign.js`) and
+   publish it, so installed stores keep getting updates in the meantime.
+3. Release a store update that ships the new main public key; put the new
+   private key in the `catalog-signing` environment.
+4. Make a new backup key pair the same way, so there is always a spare.
+
+A fork that publishes its own catalog makes its own key pairs and replaces
+both public files.
 
 ## Verification
 

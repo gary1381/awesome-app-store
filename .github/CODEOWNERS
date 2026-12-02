@@ -1,0 +1,15 @@
+# These paths decide what the store installs and what apps and AI agents may
+# do on a user's computer, so the maintainer reviews every change to them.
+/catalog/                    @gary1381
+/tools/curate/               @gary1381
+/src/engine/sandbox.js       @gary1381
+/src/engine/installer.js     @gary1381
+/src/engine/recipe.js        @gary1381
+/src/engine/curated.js       @gary1381
+/src/engine/agent.js         @gary1381
+/src/engine/agent-hub.js     @gary1381
+/src/mcp/                    @gary1381
+/src/main/                   @gary1381
+/.github/                    @gary1381
+/package.json                @gary1381
+/package-lock.json           @gary1381

@@ -2,7 +2,7 @@
 
 Status on 2026-11-19. The goal: someone who doesn't know what GitHub is opens the store, says what they want to do ("把 PDF 转成 Word"), and gets a good, free, open-source app that installs with one click and opens.
 
-This page lists what is built, how well it is tested, and what needs a decision or a purchase from Gary. Details live in the linked docs.
+This page lists what is built, how well it is tested, and what needs a decision or a purchase from the maintainer. Details live in the linked docs.
 
 ## 1. Two modes
 
@@ -80,9 +80,9 @@ Stars show that an app is famous, not that it is good. The pipeline in `tools/cu
 | Store self-update | background download, "现在重启" bar | `src/main/updater.js` | windowless test harness with a test feed |
 | Nightly catalog | build → verify on Linux, Windows and Mac → merge → sign → publish | `.github/workflows/catalog.yml` | not run yet (needs the public repo) |
 
-## 4. What needs Gary
+## 4. What needs the maintainer
 
-None of these can be done from here: each needs your account, money, or a decision.
+None of these can be done in code: each needs the project's accounts, money, or a decision. Item 1 is planned in [OPEN_SOURCE_PLAN.md](OPEN_SOURCE_PLAN.md).
 
 | # | Item | Why | Blocks |
 |---|---|---|---|
@@ -109,7 +109,7 @@ None of these can be done from here: each needs your account, money, or a decisi
 | | AI assistant | offline matcher done; model needs item 7 |
 | **3** | community recipes (people add apps through pull requests to `overrides.json`) | the file format exists; no review flow yet |
 | | batch deploy for schools and companies | export/import of app lists done; no admin console |
-| **Phones** (Gary, 11-21) | Android: a separate small app that reads a signed catalog of Android APKs and hands each one to the system installer, which asks the user to confirm every install and update (like Obtainium) | not started |
+| **Phones** (decided 2026-11-21) | Android: a separate small app that reads a signed catalog of Android APKs and hands each one to the system installer, which asks the user to confirm every install and update (like Obtainium) | not started |
 | | iPhone: no installer (iOS lets no app download and run programs); at most a list of recommendations that opens the App Store | not started |
 | | the desktop store stays on Electron; a different framework (Tauri, Flutter) would not change these phone rules | decided |
 

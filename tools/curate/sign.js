@@ -15,10 +15,13 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const KEY_FILE = path.join(ROOT, '.keys', 'catalog-ed25519.pem');
 export const PUB_FILE = path.join(ROOT, 'catalog', 'catalog-key.pub.pem');
+// Offline backup key (docs/CURATION.md, "Signing keys"): its private half is
+// not in CI. Signing with it works only when its public half is committed here.
+export const BACKUP_PUB_FILE = path.join(ROOT, 'catalog', 'catalog-key-backup.pub.pem');
 export const CATALOG = path.join(ROOT, 'catalog', 'curated.json');
 
 // Private key object; makes a key pair on first use outside CI.
-export function loadSigningKey({ keyFile = KEY_FILE, pubFile = PUB_FILE, env = process.env } = {}) {
+export function loadSigningKey({ keyFile = KEY_FILE, pubFile = PUB_FILE, backupPubFile = BACKUP_PUB_FILE, env = process.env } = {}) {
   let pem = env.CATALOG_SIGNING_KEY || null;
   if (!pem && fs.existsSync(keyFile)) pem = fs.readFileSync(keyFile, 'utf8');
   if (!pem) {
@@ -31,10 +34,11 @@ export function loadSigningKey({ keyFile = KEY_FILE, pubFile = PUB_FILE, env = p
   }
   const key = crypto.createPrivateKey(pem);
   if (key.asymmetricKeyType !== 'ed25519') throw new Error('The signing key is not an Ed25519 key');
-  // the published public key must belong to this private key
+  // the published main or backup public key must belong to this private key
   const pub = crypto.createPublicKey(key).export({ type: 'spki', format: 'pem' });
   if (!fs.existsSync(pubFile)) fs.writeFileSync(pubFile, pub);
-  else if (fs.readFileSync(pubFile, 'utf8').trim() !== pub.trim()) {
+  else if (fs.readFileSync(pubFile, 'utf8').trim() !== pub.trim()
+    && !(fs.existsSync(backupPubFile) && fs.readFileSync(backupPubFile, 'utf8').trim() === pub.trim())) {
     throw new Error(`The signing key does not match ${path.relative(ROOT, pubFile)}; the app would refuse the catalog`);
   }
   return key;
@@ -60,8 +64,8 @@ export function signCatalogFile(catalog = CATALOG, opts = {}) {
   const bytes = fs.readFileSync(catalog);
   const sig = signBytes(bytes, key);
   fs.writeFileSync(catalog + '.sig', sig);
-  const pub = fs.readFileSync(opts.pubFile || PUB_FILE, 'utf8');
-  if (!verifyCatalog(bytes, sig, pub)) throw new Error('Signature does not verify against ' + (opts.pubFile || PUB_FILE));
+  const pub = crypto.createPublicKey(key).export({ type: 'spki', format: 'pem' });
+  if (!verifyCatalog(bytes, sig, pub)) throw new Error('Signature does not verify');
   return sig;
 }
 

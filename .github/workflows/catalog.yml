@@ -2,7 +2,8 @@
 # merge the results, sign, publish.
 #
 # Not run yet (the repo is not public). Secrets it needs:
-#   CATALOG_SIGNING_KEY   Ed25519 private key (PKCS8 PEM) matching catalog/catalog-key.pub.pem
+#   CATALOG_SIGNING_KEY   Ed25519 private key (PKCS8 PEM) matching catalog/catalog-key.pub.pem,
+#                         stored in the "catalog-signing" environment, not as a repository secret
 #   CURATE_GITHUB_TOKEN   optional; a token with a larger API budget than the workflow's own
 # Repository variable CATALOG_RELEASE=true (or the manual "release" input) also
 # uploads curated.json + .sig to a release tagged "catalog".
@@ -92,10 +93,13 @@ jobs:
 
   publish:
     needs: [build, verify]
-    # publish what we have even when one OS's verify job failed
-    if: ${{ always() && needs.build.result == 'success' }}
+    # publish what we have even when one OS's verify job failed; sign only on main
+    if: ${{ always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # CATALOG_SIGNING_KEY lives in this environment only, which needs the
+    # maintainer's approval for each run (Settings → Environments).
+    environment: catalog-signing
     permissions:
       contents: write
     steps:

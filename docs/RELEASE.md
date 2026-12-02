@@ -35,6 +35,7 @@ Programs that the store downloads run as their own processes, so they need no ex
    The workflow stops if the tag doesn't match the version in package.json.
 3. Wait for **Actions → Release** to finish (about 15–30 minutes). It creates the draft release once, then builds Windows, macOS and Linux in parallel, and each build uploads its files to the draft.
 4. Open the draft under **Releases** and check that it has all the files listed above. Download the installer for your system and try it. Edit the release notes.
+   **Linux first (decided 2026-12-01):** until Windows and macOS builds are signed and have run on a real machine, delete their files from the draft (`.exe`, `.dmg`, `.zip`, `.blockmap`, `latest.yml`, `latest-mac.yml`), or keep them and write "Windows/macOS: preview, unsigned, not tested on real machines" at the top of the notes.
 5. Press **Publish release**. Installed copies ignore drafts, so nobody gets the update until you publish.
 
 Rules:

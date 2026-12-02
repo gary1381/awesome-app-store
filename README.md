@@ -1,7 +1,13 @@
 # Awesome App Store
 
-A desktop app that finds open-source projects on GitHub, installs them with
-one click, and gives each one a way to use it, even the command-line tools.
+[中文说明](README.zh-CN.md)
+
+An app store, not a link list: a desktop app that finds open-source projects
+on GitHub, installs them with one click, and gives each one a way to use it,
+even the command-line tools.
+
+Free for everyone, with no bundled software, no pop-up ads and no telemetry.
+Apps are ranked by how good they are, never by payment.
 
 | Discover | App page | CLI Studio |
 |---|---|---|
@@ -22,6 +28,7 @@ For people who don't know GitHub. The store opens on "想用电脑做什么？" 
 - Download mirror: [tools/mirror/README.md](tools/mirror/README.md)
 - Builds and self-update: [docs/RELEASE.md](docs/RELEASE.md)
 - What is done and what needs a purchase or decision: [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md)
+- Plan for publishing the project as open source: [docs/OPEN_SOURCE_PLAN.md](docs/OPEN_SOURCE_PLAN.md)
 
 ## How it works
 
@@ -58,6 +65,11 @@ The full design is in [docs/DESIGN.md](docs/DESIGN.md).
   choose in CLI Studio. GPUs stay visible, so local AI apps can use CUDA.
   Desktop programs run with your normal rights.
 * Installs use at most 2 CPU cores at low priority (configurable).
+* No telemetry. The store connects only to: GitHub (project facts,
+  downloads, store updates); the download hosts named in each recipe;
+  PyPI, npm, crates.io and nodejs.org when an install needs them; Flathub
+  (app icons and screenshots); the catalog URL and any mirror you set in
+  Settings.
 * The trust panel shows stars, age, activity, license, checksum, registry
   link, and whether install scripts run.
 
@@ -174,3 +186,10 @@ catalog/       signed curated catalog, task list, agent verbs, shelves and aweso
 tools/         catalog build (curate/), download mirror (mirror/), nightly verb check (agent-check/)
 test/          unit tests, --help fixtures, network e2e tests
 ```
+
+## Contributing and license
+
+- How to help, suggest an app or fix a Chinese summary: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security problems: [SECURITY.md](SECURITY.md), reported privately
+- Code: [MIT](LICENSE). Catalog data written here: [CC0](catalog/LICENSE.md); data from Flathub, Homebrew and Scoop keeps its source's terms.
+- App names and logos belong to their projects.

@@ -47,7 +47,8 @@
       "src/**",
       "catalog/**",
       "build/icon.png",
-      "package.json"
+      "package.json",
+      "LICENSE"
     ],
     "asarUnpack": [
       "catalog/**"

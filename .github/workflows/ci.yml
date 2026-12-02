@@ -1,0 +1,53 @@
+# Tests on every push and pull request, on Linux, Windows and macOS.
+# Runs code from forks, so it gets no secrets and a read-only token.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # the tests need no Electron binary
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  # The signed catalog is made only by the nightly workflow on main.
+  catalog-untouched:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Generated catalog files are not edited by hand
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE"...HEAD -- catalog/curated.json catalog/curated.json.sig 'catalog/catalog-key*.pub.pem')
+          if [ -n "$changed" ]; then
+            echo "::error::These files are generated and signed by CI; edit tools/curate/data/*.json instead:"
+            echo "$changed"
+            exit 1
+          fi

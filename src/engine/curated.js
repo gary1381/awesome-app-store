@@ -17,12 +17,26 @@ export function catalogDirs(override) {
   ];
 }
 
-export function verifySignature(bytes, sigBase64, pubPem) {
-  try {
-    return crypto.verify(null, Buffer.from(bytes), crypto.createPublicKey(pubPem), Buffer.from(String(sigBase64).trim(), 'base64'));
-  } catch {
-    return false;
+// The main key signs every catalog. The backup key is kept offline and only
+// used if the main key is lost or leaked; the app accepts either.
+export const KEY_FILES = ['catalog-key.pub.pem', 'catalog-key-backup.pub.pem'];
+
+export function readPublicKeys(dir) {
+  const keys = [];
+  for (const f of KEY_FILES) {
+    try { keys.push(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { /* not there */ }
   }
+  return keys;
+}
+
+// pubPem: one PEM or a list; true when any of them made the signature.
+export function verifySignature(bytes, sigBase64, pubPem) {
+  for (const pem of [].concat(pubPem || [])) {
+    try {
+      if (crypto.verify(null, Buffer.from(bytes), crypto.createPublicKey(pem), Buffer.from(String(sigBase64).trim(), 'base64'))) return true;
+    } catch { /* next key */ }
+  }
+  return false;
 }
 
 function readSigned(dir, pubPem) {
@@ -49,9 +63,11 @@ export class Curated {
     this.error = null;
   }
 
+  // Keys come from the bundled catalog folder only, never from the fetched copy.
   #pubKey() {
     for (const d of catalogDirs(this.catalogDir)) {
-      try { return fs.readFileSync(path.join(d, 'catalog-key.pub.pem'), 'utf8'); } catch { /* next */ }
+      const keys = readPublicKeys(d);
+      if (keys.length) return keys;
     }
     return null;
   }

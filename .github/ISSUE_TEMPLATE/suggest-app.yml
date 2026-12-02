@@ -1,0 +1,31 @@
+name: Suggest an app / 推荐一个软件
+description: An open-source app that should be in simple mode. / 推荐一个应该放进简单模式的开源软件。
+labels: [catalog]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Simple mode lists open-source apps with a window, an open-source license, a release in the last two years and an install that works. See docs/CURATION.md.
+        简单模式只收开源、有窗口、两年内有新版本、能装好的软件。规则见 docs/CURATION.md。
+  - type: input
+    id: repo
+    attributes:
+      label: Project link / 项目地址
+      placeholder: https://github.com/owner/repo
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it is good for / 它适合做什么
+      description: Which task (photo, video, office, …) and why people like it. / 属于哪类任务（图片、视频、办公……），为什么好用。
+    validations:
+      required: true
+  - type: checkboxes
+    id: os
+    attributes:
+      label: Works on / 支持的系统
+      options:
+        - label: Linux
+        - label: Windows
+        - label: macOS
