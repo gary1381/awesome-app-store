@@ -1,6 +1,6 @@
 # Open-source plan
 
-Status on 2026-12-02: phases A and B are done, and C1 (first CI on three systems) passed. The repo is public at https://github.com/gary1381/awesome-app-store. Next: C2 (first catalog run) and C3 (tag v0.1.0).
+Status on 2026-12-03: phases A and B are done; C1 (first CI on three systems) and C2 (first signed catalog) passed; `v0.1.0` is published as a **Linux-only prerelease** (C3, C4): https://github.com/gary1381/awesome-app-store/releases/tag/v0.1.0. The repo is public at https://github.com/gary1381/awesome-app-store. Next: phase D when Gary wants it.
 
 The goal: publish the code, the catalog pipeline and the signed catalog on GitHub, and let other people report problems, suggest apps and send fixes, while keeping the signing key and the release process safe.
 
@@ -70,9 +70,9 @@ Steps marked **Claude** can be done in this checkout without an account. Steps m
 | # | Step |
 |---|---|
 | C1 | Watch the first CI run on all three OSes; fix what fails on Windows/Mac (expected: path and shell differences in tests). **Done 2026-12-02**: a CRLF checkout broke the catalog signature on Windows (fixed with `.gitattributes`); tests that assumed Linux now use the current OS or skip on Windows; all three are now required checks |
-| C2 | Run the nightly catalog workflow once by hand; approve the signing step |
-| C3 | Tag `v0.1.0`; the release workflow builds a **draft** release. Check the files, then publish it (the self-update feed reads published releases only) |
-| C4 | Mark the release "preview"; list what is not tested (Windows/Mac, see PRODUCT_PLAN §6) |
+| C2 | Run the nightly catalog workflow once by hand; approve the signing step. **Done 2026-12-03** (run 46831789087): the first run showed 28 false Linux failures from libraries the bare CI image lacks, so the verify job now installs what an Ubuntu desktop has; the rerun was signed after Gary's approval, and the signature checks out locally with the app's keys. Hand runs sign but do not upload |
+| C3 | Tag `v0.1.0`; the release workflow builds a **draft** release. Check the files, then publish it (the self-update feed reads published releases only). **Done 2026-12-03**: all three builds passed; the AppImage matched `latest-linux.yml` and its MCP mode answered. The Windows and Mac files were removed from the release (D7: unsigned, not tried on a real machine) |
+| C4 | Mark the release "preview"; list what is not tested (Windows/Mac, see PRODUCT_PLAN §6). **Done 2026-12-03**: published as a GitHub prerelease with a "Known limits" section. Note: the self-updater has `allowPrerelease = false`, so the next version must be a full release (not a prerelease) for 0.1.0 users to get it |
 
 ### Phase D: tell people (optional, after C works)
 

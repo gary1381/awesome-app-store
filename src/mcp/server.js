@@ -6,11 +6,12 @@
 // Hints (readOnlyHint…) tell clients what a tool does; the rules themselves are
 // enforced in engine/agent*.js. stdout carries only protocol messages.
 import readline from 'node:readline';
+import { createRequire } from 'node:module';
 import { Engine } from '../engine/index.js';
 import { AgentError } from '../engine/agent.js';
 
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const VERSION = '0.3.0';
+const VERSION = createRequire(import.meta.url)('../../package.json').version;
 
 const str = (description) => ({ type: 'string', description });
 
