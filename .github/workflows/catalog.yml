@@ -44,7 +44,7 @@ jobs:
       # the pipeline needs no Electron; skip its postinstall download
       - run: npm ci --omit=dev --ignore-scripts
       # raw responses (Flathub, Repology, GitHub ETags) from earlier nights
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/curate-cache
           key: curate-${{ github.run_id }}
